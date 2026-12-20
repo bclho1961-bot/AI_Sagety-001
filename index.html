@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>교량 정밀안전진단 보고서 작성 입력 시스템 (모드 B)</title>
+<style>
+  :root {
+    --navy: #1B365D;
+    --navy-dark: #122642;
+    --blue: #2563EB;
+    --blue-light: #EFF6FF;
+    --bg: #F3F5F9;
+    --panel: #FFFFFF;
+    --border: #D4DBE6;
+    --text: #1E293B;
+    --muted: #64748B;
+    --red: #B91C1C;
+    --red-bg: #FEE2E2;
+    --amber: #B45309;
+    --amber-bg: #FEF3C7;
+    --green: #15803D;
+    --green-bg: #DCFCE7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Malgun Gothic", "맑은 고딕", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ===== Top Title Bar ===== */
+  .titlebar {
+    background: var(--navy-dark);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 16px;
+    font-size: 12.5px;
+  }
+  .titlebar-left { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .titlebar-badge {
+    background: #3B82F6;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+  .titlebar-right { display: flex; align-items: center; gap: 14px; font-size: 12px; color: #CBD5E1; }
+  .autosave-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22C55E; margin-right: 4px; }
+
+  /* ===== Ribbon Menu ===== */
+  .ribbon-tabs {
+    background: var(--navy);
+    display: flex;
+    padding: 0 12px;
+    gap: 2px;
+  }
+  .ribbon-tab {
+    color: #CBD5E1;
+    padding: 7px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    border-radius: 4px 4px 0 0;
+    transition: all 0.15s;
+  }
+  .ribbon-tab:hover { color: #fff; background: rgba(255,255,255,0.1); }
+  .ribbon-tab.active {
+    background: #F8FAFC;
+    color: var(--navy);
+  }
+
+  .ribbon-body {
+    background: #F8FAFC;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    min-height: 76px;
+    overflow-x: auto;
+  }
+  .ribbon-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 1px solid var(--border);
+    padding-right: 12px;
+  }
+  .ribbon-group:last-child { border-right: none; }
+  .ribbon-controls { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .ribbon-label {
+    text-align: center;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 4px;
+    user-select: none;
+  }
+  .r-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11.5px;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .r-btn:hover { background: #E2E8F0; border-color: #CBD5E1; }
+  .r-btn.primary { background: var(--blue-light); border-color: #93C5FD; color: #1D4ED8; font-weight: 700; }
+  .r-btn.primary:hover { background: #DBEAFE; }
+  .r-btn.active-btn { background: var(--navy); color: #fff; }
+  .r-btn .ico { font-size: 16px; line-height: 1; }
+  .r-input, .r-select {
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: inherit;
+    background: #fff;
+  }
+
+  /* ===== Project Info Strip ===== */
+  .project-strip {
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border);
+    padding: 7px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .p-field { display: flex; align-items: center; gap: 5px; }
+  .p-field label { color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .p-field input, .p-field select {
+    padding: 3px 7px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-size: 12px;
+    font-family: inherit;
+  }
+
+  /* ===== Main Workspace ===== */
+  .workspace {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 245px;
+    background: #FFFFFF;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .sidebar-summary {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    background: #F8FAFC;
+  }
+  .prog-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+  .prog-bar { height: 8px; background: #E2E8F0; border-radius: 4px; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, #2563EB, #16A34A); transition: width 0.25s; }
+  .mini-stats { display: flex; gap: 6px; margin-top: 8px; font-size: 11px; }
+  .mini-stat { flex: 1; text-align: center; padding: 4px 2px; border-radius: 4px; font-weight: 700; }
+
+  .nav-list { list-style: none; margin: 0; padding: 6px; }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12.5px;
+    margin-bottom: 2px;
+    transition: background 0.12s;
+  }
+  .nav-item:hover { background: #F1F5F9; }
+  .nav-item.active { background: var(--blue-light); color: var(--navy); font-weight: 700; border-left: 3px solid var(--blue); }
+  .tree-children { list-style: none; margin: 0 0 4px 12px; padding: 0 0 0 8px; border-left: 1px dashed #CBD5E1; }
+  .tree-child {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 11.5px; color: #334155; margin-bottom: 1px;
+  }
+  .tree-child:hover { background: #F1F5F9; }
+  .tree-child.active { background: #DBEAFE; color: #1D4ED8; font-weight: 700; }
+  .tree-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-left: 6px; }
+  .dot-none { background: #CBD5E1; } .dot-wip { background: #F59E0B; } .dot-done { background: #16A34A; }
+
+  .click-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; text-align: left; padding: 9px 11px; margin-bottom: 6px;
+    border: 1px solid #93C5FD; border-radius: 6px; background: #EFF6FF;
+    cursor: pointer; font-family: inherit; font-size: 12px; color: #1E3A8A;
+    transition: all 0.12s;
+  }
+  .click-card:hover { background: #DBEAFE; border-color: #2563EB; }
+  .click-card .tag {
+    flex-shrink: 0; background: #2563EB; color: #fff; font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 4px;
+  }
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.82); z-index: 9999;
+    display: none; align-items: center; justify-content: center; flex-direction: column; padding: 24px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 90vw; max-height: 80vh; border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); background: #fff; }
+  .lightbox-bar { color: #fff; margin-top: 12px; display: flex; gap: 14px; align-items: center; font-size: 13px; }
+  .lightbox-close { background: #EF4444; color: #fff; border: none; padding: 6px 14px; border-radius: 5px; cursor: pointer; font-weight: 700; }
+  .nav-badge {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: #E2E8F0;
+    color: #334155;
+    font-weight: 600;
+  }
+  .nav-badge.done { background: var(--green-bg); color: var(--green); }
+
+  /* Center Table Area */
+  .content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .content-header {
+    padding: 10px 16px;
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .content-title { font-size: 15px; font-weight: 700; color: var(--navy); margin: 0; }
+  .content-sub { font-size: 12px; color: var(--muted); }
+  .table-wrap { flex: 1; overflow: auto; padding: 12px 16px; }
+
+  table.grid {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    font-size: 12.5px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  table.grid th {
+    position: sticky;
+    top: 0;
+    background: var(--navy);
+    color: #fff;
+    padding: 8px 8px;
+    text-align: center;
+    font-weight: 600;
+    border: 1px solid #334155;
+    z-index: 2;
+  }
+  table.grid td {
+    padding: 8px 8px;
+    border: 1px solid var(--border);
+    vertical-align: top;
+  }
+  table.grid tbody tr { cursor: pointer; transition: background 0.1s; }
+  table.grid tbody tr:hover { background: #F8FAFC; }
+  table.grid tbody tr.selected { background: #EFF6FF; outline: 2px solid #3B82F6; outline-offset: -2px; }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .pill-req { background: var(--red-bg); color: var(--red); }
+  .pill-opt { background: #DBEAFE; color: #1E40AF; }
+  .pill-spc { background: #FFEDD5; color: #9A3412; }
+  .st-none { background: #F1F5F9; color: #475569; }
+  .st-wip  { background: var(--amber-bg); color: var(--amber); }
+  .st-done { background: var(--green-bg); color: var(--green); }
+
+  /* Right Detail Editor Drawer */
+  .editor {
+    width: 410px;
+    background: #FFFFFF;
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 14px 16px;
+  }
+  .editor h3 { margin: 0 0 4px 0; font-size: 14.5px; color: var(--navy); }
+  .editor-meta { font-size: 11.5px; color: var(--muted); margin-bottom: 12px; }
+  .e-sec { margin-bottom: 12px; }
+  .e-sec label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+  .e-box {
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .warn-box {
+    background: #FFFBEB;
+    border: 1px solid #FCD34D;
+    border-left: 4px solid #D97706;
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #92400E;
+    line-height: 1.45;
+  }
+  .status-btns { display: flex; gap: 6px; }
+  .status-btn {
+    flex: 1;
+    padding: 7px 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: #fff;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 12px;
+    font-family: inherit;
+  }
+  .status-btn.active-none { background: #E2E8F0; border-color: #64748B; color: #1E293B; }
+  .status-btn.active-wip  { background: var(--amber-bg); border-color: #D97706; color: var(--amber); }
+  .status-btn.active-done { background: var(--green-bg); border-color: #16A34A; color: var(--green); }
+
+  .e-textarea, .e-input {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 12.5px;
+  }
+  .e-textarea { min-height: 78px; resize: vertical; line-height: 1.45; }
+  .attach-list { margin-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+  .attach-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #F1F5F9;
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-size: 11.5px;
+  }
+  .thumb-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .thumb { width: 74px; height: 56px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); }
+
+  /* Dashboard Cards */
+  .dash-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .dash-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 12px 14px;
+  }
+  .dash-card .k { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .dash-card .v { font-size: 22px; font-weight: 800; color: var(--navy); margin-top: 4px; }
+
+  @media print {
+    .titlebar, .ribbon-tabs, .ribbon-body, .sidebar, .editor { display: none !important; }
+    body { height: auto; overflow: visible; }
+    .table-wrap { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 상단 타이틀바 -->
+<div class="titlebar">
+  <div class="titlebar-left">
+    <span class="titlebar-badge">모드 B</span>
+    <span>교량 정밀안전진단 보고서 작성 · 대화형 입력 시스템</span>
+  </div>
+  <div class="titlebar-right">
+    <span><span class="autosave-dot"></span>브라우저 자동저장 활성</span>
+    <span id="lastSavedLabel">저장됨</span>
+  </div>
+</div>
+
+<!-- 리본 탭 -->
+<div class="ribbon-tabs">
+  <button class="ribbon-tab active" onclick="switchRibbon('home', this)">홈 (프로젝트·내보내기)</button>
+  <button class="ribbon-tab" onclick="switchRibbon('field', this)">현장조사·자료 (서두~제3장)</button>
+  <button class="ribbon-tab" onclick="switchRibbon('eval', this)">평가·보고서 (제4장~부록)</button>
+  <button class="ribbon-tab" onclick="switchRibbon('media', this)">도면·사진 관리</button>
+</div>
+
+<!-- 리본 바디 -->
+<div class="ribbon-body" id="ribbonBody"></div>
+
+<!-- 교량 프로젝트 기본 제원 바 -->
+<div class="project-strip">
+  <div class="p-field"><label>교량명</label><input id="pjName" placeholder="예: 사천교(삼척)" style="width:130px" oninput="saveProjectMeta()"/></div>
+  <div class="p-field"><label>발주처</label>
+    <select id="pjClient" onchange="saveProjectMeta()">
+      <option value="한국도로공사">한국도로공사 (도로교)</option>
+      <option value="국토안전관리원">국토안전관리원 (도로교)</option>
+      <option value="국가철도공단">국가철도공단 (철도교)</option>
+      <option value="한국철도공사">한국철도공사 (철도교)</option>
+      <option value="지자체/기타">지자체/기타</option>
+    </select>
+  </div>
+  <div class="p-field"><label>형식</label><input id="pjType" placeholder="예: PSC Box" style="width:105px" oninput="saveProjectMeta()"/></div>
+  <div class="p-field"><label>연장(m)</label><input id="pjLen" placeholder="630" style="width:65px" oninput="saveProjectMeta()"/></div>
+  <div class="p-field"><label>폭원(m)</label><input id="pjWidth" placeholder="12.2" style="width:60px" oninput="saveProjectMeta()"/></div>
+  <div class="p-field"><label>종별</label>
+    <select id="pjClass" onchange="saveProjectMeta()">
+      <option value="1종">1종</option><option value="2종">2종</option><option value="3종">3종</option>
+    </select>
+  </div>
+  <div class="p-field"><label>책임기술자</label><input id="pjLead" placeholder="성명 (기술사)" style="width:110px" oninput="saveProjectMeta()"/></div>
+</div>
+
+<!-- 메인 작업영역 -->
+<div class="workspace">
+  <!-- 좌측 챕터 네비게이션 -->
+  <aside class="sidebar">
+    <div class="sidebar-summary">
+      <div class="prog-row"><span>전체 작성·자료 진척률</span><span id="totalPct">0%</span></div>
+      <div class="prog-bar"><div class="prog-fill" id="totalBar" style="width:0%"></div></div>
+      <div class="mini-stats">
+        <div class="mini-stat st-done" id="cntDone">완료 0</div>
+        <div class="mini-stat st-wip" id="cntWip">진행 0</div>
+        <div class="mini-stat st-none" id="cntNone">미확보 0</div>
+      </div>
+    </div>
+    <ul class="nav-list" id="navList"></ul>
+  </aside>
+
+  <!-- 중앙 목록 / 대시보드 -->
+  <main class="content">
+    <div class="content-header">
+      <div>
+        <h2 class="content-title" id="viewTitle">종합요약</h2>
+        <div class="content-sub" id="viewSub">챕터별 진척 현황 및 모드 B 작성 절차</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input class="r-input" id="searchBox" placeholder="항목·자료·도면 검색..." oninput="renderMain()" style="width:190px"/>
+        <select class="r-select" id="statusFilter" onchange="renderMain()">
+          <option value="ALL">전체 상태</option>
+          <option value="미확보">미확보만</option>
+          <option value="진행중">진행중만</option>
+          <option value="완료">완료만</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap" id="mainArea"></div>
+  </main>
+
+  <!-- 우측 대화형 입력 패널 -->
+  <section class="editor" id="editorPanel">
+    <h3>항목을 선택하세요</h3>
+    <div class="editor-meta">좌측 챕터를 선택하고 표에서 항목을 클릭하면 이곳에서 수치·메모·도면·사진을 바로 입력하고 상태를 변경할 수 있습니다.</div>
+    <div class="e-box">
+      <strong>사용 방법</strong><br/>
+      1. 상단 <b>교량 기본 제원</b>을 입력합니다.<br/>
+      2. 리본 메뉴 또는 좌측 목록에서 챕터·도면·사진 시트를 선택합니다.<br/>
+      3. 항목 클릭 → 확보상태(미확보/진행중/완료), 실제 조사 수치·텍스트, 첨부파일(도면·사진)을 입력합니다.<br/>
+      4. 입력이 끝나면 리본 <b>[홈 → 저장]</b> 또는 <b>[엑셀(CSV) 내보내기]</b>로 저장합니다. 저장한 프로젝트 파일을 AI에 전달하면 2.2~2.5단계(보고서 자동 작성)로 바로 이어집니다.
+    </div>
+  </section>
+</div>
+
+<input type="file" id="jsonLoader" accept=".json" style="display:none" onchange="handleLoadJson(event)"/>
+<input type="file" id="attachPicker" multiple style="display:none" onchange="handleAttachFiles(event)"/>
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <img id="lightboxImg" src="" alt=""/>
+  <div class="lightbox-bar">
+    <span id="lightboxCaption"></span>
+    <button class="lightbox-close" onclick="closeLightbox()">닫기</button>
+  </div>
+</div>
+
+<script>
+const CHAPTERS = [
+  {
+    id: 'front', name: '서두·요약문', items: [
+      { id:'F1', title:'표지 및 제출문', req:'필수', inputs:'계약서, 용역명, 발주처·관리주체명, 대표자 직인', drawing:'-', photo:'-', work:'용역명·과업기간·대상 교량명(상·하행 구분) 정확 기재 및 대표자 날인', caution:'상·하행선 명칭 및 제출일자 통일', basis:'실시지침' },
+      { id:'F2', title:'정밀안전진단 결과표', req:'필수', inputs:'시설물관리대장, 계약금액, 최종 안전등급, 부재별 주요결함·보수요약, 참여기술자 명단', drawing:'-', photo:'-', work:'일반현황, 진단 실시결과, 주요 보수·보강, 참여기술자, 차기 중점점검 참고사항 작성', caution:'교량별 진단금액(개별 vs 합계) 명확화, 중대결함 유무 정합', basis:'실시지침 별지' },
+      { id:'F3', title:'정밀안전진단 실시결과 요약표', req:'필수', inputs:'책임기술자 종합의견(서명), 제3~5장 확정 수치·등급', drawing:'-', photo:'-', work:'종합의견, 부재별 상태평가·보수안, 안전성평가(최소안전율), 내진검토 여부, 현장시험 요약', caution:'안전율 "1.0이상" 대신 실제 최소안전율 병기, "모두 상회" 과장 금지', basis:'실시지침 별지' },
+      { id:'F4', title:'시설물 현황표', req:'필수', inputs:'시설물관리대장(시설물번호·관리번호), 설계하중, 제원', drawing:'평면도, 종단면도 (CAD/이미지)', photo:'-', work:'연장·경간·폭원(전체폭/유효폭)·상하부·기초·받침·신축이음 기재 및 도면 수록', caution:'시설물번호·관리번호 순서 확인, 도면·설명판·현황표 간 폭원 일치', basis:'실시지침' },
+      { id:'F5', title:'참여기술진 명단', req:'필수', inputs:'경력증명서, 자격증(기술사·특급), 교육이수증, 자필서명', drawing:'-', photo:'-', work:'책임·분야별·참여기술자 소속·직위·참여기간·자격·서명 수록', caution:'1종 정밀안전진단 책임기술자 법정 자격요건·교육이수 확인 명시', basis:'시행령 제9조' },
+      { id:'F6', title:'위치도·전경사진·부재별 전경', req:'필수', inputs:'노선명·이정·행정구역 주소', drawing:'시설물 위치도 (광역·상세)', photo:'드론 상부·측면 전경, 부재별 전경, 교명판·설명판', work:'위치도 및 교량·부재별 전경사진대지 편집', caution:'설명판 기재 제원(연장·폭·준공일)과 현황표 수치 교차대조', basis:'실시지침' },
+      { id:'F7', title:'목차 (본문·표·그림·부록)', req:'필수', inputs:'최종 편집 본문 쪽수, 표·그림 번호 및 제목', drawing:'-', photo:'-', work:'본문·표·그림·부록 목차 최종 정합 확인', caution:'상·하행 표 제목 복붙 오기 전수 점검', basis:'실시지침' },
+      { id:'F8', title:'요약보고서 (요약문)', req:'필수', inputs:'제1~8장 최종 확정 수치·등급·공사비·유지관리 사항', drawing:'위치도, 주요손상 위치도', photo:'교량 전경, 대표 결함 사진', work:'본 보고서 핵심 결과(등급·공사비·중점관리)를 정합되게 요약', caution:'본문 최종 수정 후 가장 마지막에 동기화(환산점수·공사비 합계 일치)', basis:'실시지침' }
+    ]
+  },
+  {
+    id: 'ch1', name: '제1장 개요', items: [
+      { id:'C1-1', title:'1.1 과업의 목적', req:'필수', inputs:'과업지시서, 시설물안전법 근거 조항', drawing:'-', photo:'-', work:'정밀안전진단 실시 법적 근거 및 과업 목적 기술', caution:'대상 교량명·연도·머리말 오기 점검', basis:'시설물안전법 제12조' },
+      { id:'C1-2', title:'1.2 과업의 범위 및 내용', req:'필수', inputs:'과업지시서(기본·선택과업 구분), 계약기간', drawing:'-', photo:'-', work:'기본과업 및 선택과업 항목 표 작성', caution:'안전성평가·염화물시험 등 실제 수행 기본과업 누락 금지', basis:'실시지침 별표' },
+      { id:'C1-3', title:'1.3 과업수행 절차 및 일정', req:'필수', inputs:'착수계, 예정/실시 공정표', drawing:'과업수행 흐름도', photo:'-', work:'단계별 흐름도 및 실적 공정표 작성', caution:'공정표 기간과 결과표 진단기간 일치 확인', basis:'과업지시서' },
+      { id:'C1-4', title:'1.4 대상 시설물 현황', req:'필수', inputs:'시설물관리대장, 준공도서 제원', drawing:'표준횡단면도(참고)', photo:'-', work:'교량별 상세 제원표 작성(서두 현황표와 단일 소스화)', caution:'서두·1장·2장·5장 제원 수치 100% 일치', basis:'실시지침' },
+      { id:'C1-5', title:'1.5 사용장비 및 시험기기 현황', req:'필수', inputs:'투입 장비 목록, 국가교정기관 검·교정 성적서', drawing:'-', photo:'투입 장비·시험기기 사진 (부록 연계)', work:'장비별 규격·수량·검교정일자·유효기간 표 작성', caution:'검·교정 유효기간 만료 장비 및 공백 절대 금지', basis:'실시지침 제8조' },
+      { id:'C1-6', title:'1.6 교량기호 정의 및 1.7 참고문헌', req:'필수', inputs:'경간·지점 번호 체계, 최신 법령·KDS·지침 목록', drawing:'교량기호 정의도', photo:'-', work:'S1~Sn, A1~A2, P1~Pn 기호 정의 및 참고문헌 수록', caution:'구법(시특법) 명칭 잔존 방지, 개정연도 정확 기재', basis:'실시지침' }
+    ]
+  },
+  {
+    id: 'ch2', name: '제2장 자료수집·분석', items: [
+      { id:'C2-1', title:'2.1 자료수집 현황', req:'필수', inputs:'설계도서·시공기록·유지관리이력 보유/미보유 목록', drawing:'-', photo:'-', work:'수집 자료 목록화 및 미보유 사유 명시', caution:'"미보유" 기재 후 2.4에서 "시공기록 문제없음" 모순 서술 금지', basis:'실시지침' },
+      { id:'C2-2', title:'2.2.1 교량 주요도면 검토', req:'필수', inputs:'준공도면 일체', drawing:'종·평면도, 거더·상부 일반도, 교대·교각 일반도/구조도, 배근도', photo:'-', work:'주요 설계도면 수록 및 구조형식·배근·받침 배치 검토', caution:'도면 축척·치수 판독 가능 해상도 확보', basis:'실시지침' },
+      { id:'C2-3', title:'2.2.2 구조계산서 및 내진검토', req:'필수', inputs:'원설계 구조계산서, 내진설계/보강 보고서', drawing:'내진보강 상세도(해당 시)', photo:'-', work:'설계하중·재료강도·단면검토 요약, 내진성능평가 대상 검토', caution:'철근 항복강도 오기 및 주거더 종방향 검토 누락 방지', basis:'KDS 24 / 지침' },
+      { id:'C2-4', title:'2.2.3 토질 및 지반조사 자료검토', req:'필수', inputs:'지반조사보고서, 시추주상도, 기초설계서', drawing:'시추위치도, 지층단면도', photo:'-', work:'시추공별 지층·N치·암반선 정리 및 기초형식 선정 근거 검토', caution:'시추공 지층 두께 합계 = 총 조사심도 산술 검증 필수', basis:'지반조사 기준' },
+      { id:'C2-5', title:'2.3 유지관리 자료 검토(이력·전차·보수)', req:'필수', inputs:'FMS 이력, 직전 점검·진단 보고서, 보수 준공자료', drawing:'-', photo:'기 보수·보강 시공 부위 사진(참고)', work:'점검·진단 이력표, 전차 결과 요약, 보수·보강 이력표 작성', caution:'상·하행 이력 뒤바뀜 방지, 전차 상태평가 가중치 합계 검증', basis:'실시지침' },
+      { id:'C2-6', title:'2.4 자료분석 결과 및 요약도', req:'필수', inputs:'2.1~2.3 검토 결과 종합', drawing:'설계/시공/유지관리 요약도', photo:'-', work:'요약도 작성 및 제3장 현장조사 중점 착안사항 도출', caution:'전차 미보수·반복 결함이 현장조사 중점항목과 연계되도록 작성', basis:'실시지침' }
+    ]
+  },
+  {
+    id: 'ch3', name: '제3장 현장조사·시험', items: [
+      { id:'C3-1', title:'3.1 개요 및 부재제원 확인', req:'필수', inputs:'부재별 실측 치수 야장', drawing:'-', photo:'현장조사 전경(굴절차·드론), 제원 실측 사진', work:'조사 범위·방법 및 설계 대비 실측 제원 비교표 작성', caution:'설계치수 vs 실측치수 오차 확인 후 제5장 반영', basis:'실시지침' },
+      { id:'C3-2', title:'3.2~3.3 상부구조 외관조사', req:'필수', inputs:'경간별 결함 수량 집계 야장(균열폭·길이·박리·박락·백태·누수·철근노출)', drawing:'상부 외관조사망도 (CAD/PDF)', photo:'바닥판·거더 내/외부·격벽 결함 근접·원경 사진', work:'부재별 결함 집계, 전차 대비 물량 증감 비교, 원인 분석', caution:'집계표↔비교표 수량 100% 일치, 경사균열을 수평균열로 오기 금지', basis:'실시지침' },
+      { id:'C3-3', title:'3.2~3.3 하부구조 외관조사·기울기', req:'필수', inputs:'교대·교각 결함 집계, 디지털 경사계 기울기 야장, 사면·세굴 조사', drawing:'하부 외관조사망도, 기울기 측정 위치도', photo:'교대·교각 결함, 보호블럭 배부름/침하, 체수, 세굴, 기울기 측정 사진', work:'하부 손상 집계·비교, 교대 기울기 실측 및 전차 비교', caution:'교대 기울기 유의미한 편차(1~2° 이상) 시 정량 관리기준 검토 필수', basis:'실시지침' },
+      { id:'C3-4', title:'3.2~3.3 교량받침 조사·가동여유량', req:'필수', inputs:'받침 외관 야장, 연단거리·이동량 실측값(온도), 받침 제원', drawing:'교량받침 배치도 (고정단·가동단)', photo:'받침 부식·콘크리트 파손·가동량 측정 사진', work:'신축길이(L)·온도차(ΔT) 기반 이론이동량 및 동·하절기 가동여유량 계산', caution:'【필수】 신축길이 L 정확 적용(1경간 오적용 금지!), N.G 시 제5장 연계', basis:'실시지침 / KDS 24' },
+      { id:'C3-5', title:'3.2~3.3 신축이음장치·유간 검토', req:'필수', inputs:'신축이음 외관 야장, 유간 실측값(온도), 설계 신축량', drawing:'신축이음 유간 측정 위치도', photo:'본체부식·토사퇴적·후타재 균열·볼트탈락·유간 측정 사진', work:'계산 신축량 산정, 실측 유간 대비 신축여유량 검토', caution:'단위온도당 변화량 산술 검증, 상·하행 표 제목 혼동 방지', basis:'실시지침' },
+      { id:'C3-6', title:'3.2~3.3 부대시설 및 10대 위험요소', req:'필수', inputs:'포장 손상면적, 배수구 막힘 수량, 점검시설 실측, 10대 위험요소표', drawing:'-', photo:'포장·배수·방호벽 철근노출·점검로/계단 파손 사진', work:'부대시설 외관조사·비교, 점검시설 규격, 공중이용 10대 위험요소 점검', caution:'안전난간 규격 자체 모순 방지, 배수 막힘률·포장 손상률과 등급 정합', basis:'지침 / 도로공사' },
+      { id:'C3-7', title:'3.4.1~3.4.2 재료시험 개요·수량·위치도', req:'필수', inputs:'지침상 최소 시험수량 기준, 시험 계획표', drawing:'재료시험 위치도 (평면·종단)', photo:'-', work:'시험 항목별 수량 및 위치도 작성', caution:'0.3mm 이상 균열 존재 시 균열깊이 시험 필수 실시("없음" 허위 기재 금지)', basis:'실시지침' },
+      { id:'C3-8', title:'3.4.3 콘크리트 비파괴·코어 강도', req:'필수', inputs:'슈미트해머 20점 야장, 초음파속도 야장, 코어 압축강도 공인성적서', drawing:'코어 채취 위치도', photo:'반발경도·초음파·코어 채취 및 압축강도 시험 사진', work:'추정식 강도 환산, 코어 보정계수 산정, fck 대비 판정', caution:'코어 보정계수 임의 배제 금지, 최솟값=fck일 때 "모두 상회" 금지', basis:'KS F 2730 / 지침' },
+      { id:'C3-9', title:'3.4.3 철근탐사·탄산화·염화물', req:'필수', inputs:'철근탐사 출력, 탄산화 야장, 염화물 이온량 공인성적서', drawing:'탄산화·염화물 채취 위치도', photo:'철근탐사, 페놀프탈레인 탄산화 발색(스케일), 염화물 채취 사진', work:'피복두께·간격 비교, 탄산화 잔여깊이(a~e), 염화물(kg/㎥) 판정', caution:'상·하행 탄산화표 복붙 금지, 위치도·사진·결과표·서두 100% 일치', basis:'KS F 2596 / 지침' },
+      { id:'C3-10', title:'3.5 재료시험 결과요약', req:'필수', inputs:'3.4 전체 시험 결과 집계', drawing:'-', photo:'-', work:'교량별 시험항목·부위·결과범위·등급 요약표 작성', caution:'서두 실시결과 요약표와 소수점 단위까지 완전 일치', basis:'실시지침' }
+    ]
+  },
+  {
+    id: 'ch4', name: '제4장 상태평가', items: [
+      { id:'C4-1', title:'4.1~4.2 상태평가 기준 및 가중치', req:'필수', inputs:'세부지침 교량편 부재별 평가표, 구조형식별 가중치표', drawing:'상태평가 산정 흐름도', photo:'-', work:'부재별 평가기준 및 가중치, 결함도 점수 범위 수록', caution:'최신 개정 세부지침 가중치·결함도 경계(0.13/0.26/0.49/0.79) 정확 인용', basis:'실시지침 교량편' },
+      { id:'C4-2', title:'4.3~4.4 부재별·전체 상태평가 산정', req:'필수', inputs:'제3장 외관조사 수량, 탄산화·염화물 등급, 상태평가 계산 엑셀', drawing:'-', photo:'-', work:'경간·지점별 결함도 → 부재 대표 결함도 → 가중치 합산 → 전체 등급(A~E)', caution:'【최중요】 모든 지점(A1~A2, P1~Pn) 누락 방지, 엑셀 수식 검증, 임의 상향 금지', basis:'실시지침 교량편' },
+      { id:'C4-3', title:'4.5 전차 상태평가 비교·분석', req:'필수', inputs:'제2장 전차 상태평가, 금회 4.3~4.4 결과', drawing:'부재별 등급 변화 비교 그래프', photo:'-', work:'등급 변화 추이 비교 및 악화·개선 원인 공학적 분석', caution:'등급 악화(b→c)를 "개선"으로 오기 금지, 주요부재 하락 사유 정확 기술', basis:'실시지침' }
+    ]
+  },
+  {
+    id: 'ch5', name: '제5장 안전성평가', items: [
+      { id:'C5-1', title:'5.1 개요 및 구조검토 조건', req:'필수', inputs:'준공도면, 기존 계산서, 제3장 실측 제원·강도, 설계기준', drawing:'표준횡단면도', photo:'-', work:'해석 방법, 하중조건, 재료물성(시험값 반영 여부) 비교표', caution:'과거(전차) 해석 결과 무비판 차용 금지! 금회 현장·시험 반영 명시', basis:'실시지침 / KDS 24' },
+      { id:'C5-2', title:'5.2 상부구조 안전성 검토(종·횡)', req:'필수', inputs:'MIDAS 모델, 강연선 배치, 크리프·건조수축, 하중조합', drawing:'종·횡방향 모델링도, 강연선 배치도, 해석단면도', photo:'-', work:'허용응력·휨/전단강도·취성파괴·받침용량 및 바닥판 단면·균열 검토', caution:'【최중요】 받침용량 < 반력 O.K 오판정 금지, PSC 취성파괴 단위·수식 검증', basis:'KDS 24 / 설계기준' },
+      { id:'C5-3', title:'5.3 하부구조 안전성 검토(교대·교각)', req:'필수', inputs:'대표 교대·교각 배근도, 상부 반력, 토압·지반정수, 해석모델', drawing:'대표 교대·교각 해석단면도 및 모델링도', photo:'-', work:'교대 안정·단면 및 교각 P-M 상관도·전단·기초 검토', caution:'대표 교대/교각 선정 근거 명시(최대 반력·최고 교각·손상 교각)', basis:'KDS 24 / 지침' },
+      { id:'C5-4', title:'5.4 내하력 평가', req:'필수', inputs:'5.2 해석 단면력, 현장 재하시험 데이터(Ks, 실시 시)', drawing:'-', photo:'현장 재하시험 사진(실시 시)', work:'허용응력·강도설계법 기본내하율(RF) 및 공용내하력 산정', caution:'재하시험 미실시 사유 명시, 응답보정계수 근거·검토단면 위치 일치', basis:'실시지침' },
+      { id:'C5-5', title:'5.5~5.6 구조안전성 종합 및 세굴·기초', req:'필수', inputs:'하천기본계획 홍수량·유속, 기초 저면고, 하상측량·세굴조사', drawing:'하천구간 교각 현황도, 하상종횡단도', photo:'하천 교각·세굴방지공·수중조사 사진', work:'최소 안전율 정리, 세굴심 산정 및 2단계 기초안정성 검토', caution:'세굴심이 기초 상단~저면 도달 시 반드시 2단계 기초안정성 검토 수행', basis:'지침 / 하천기준' },
+      { id:'C5-6', title:'5.7 안전성평가 결과 및 기 진단 비교', req:'필수', inputs:'5.2~5.6 전체 결과, 전차 안전성평가 결과', drawing:'-', photo:'-', work:'부재별 최소 안전율·내하력·안전성등급(A~E) 결정 및 전차 비교', caution:'바닥판·거더 전단 최소안전율 누락 및 전차 비교 문구 복붙 금지', basis:'실시지침' }
+    ]
+  },
+  {
+    id: 'ch6', name: '제6장 종합평가·등급', items: [
+      { id:'C6-1', title:'6.1~6.2 종합평가 기준·절차 및 결과', req:'필수', inputs:'제4장 상태평가, 제5장 안전성평가, 전차 종합평가 이력', drawing:'종합평가 산정 흐름도', photo:'-', work:'상태+안전성 연계 종합평가 점수·등급 산정 및 전차 비교', caution:'제4·5장 최종 점수와 소수점 3자리까지 완전 일치', basis:'실시지침' },
+      { id:'C6-2', title:'6.3 안전등급 지정', req:'필수', inputs:'시설물안전법 시행령 별표 기준, 책임기술자 판단', drawing:'-', photo:'-', work:'최종 안전등급(A~E) 지정 및 책임기술자 지정 사유 기술', caution:'환산점수 ≥0.26 시 B등급 지정 불가, 등급 정의와 결함 정합 필수', basis:'시행령 별표' }
+    ]
+  },
+  {
+    id: 'ch7', name: '제7장 보수보강·유지관리', items: [
+      { id:'C7-1', title:'7.1~7.2.1 검토사항 및 우선순위 결정', req:'필수', inputs:'제3장 결함 집계, 제4장 등급, 보수 판단기준', drawing:'보수·보강 범위 결정도', photo:'-', work:'결함별 보수 판단기준 정립 및 1~3순위 우선순위 결정', caution:'자체 판단기준(철근노출 1순위, 0.3mm 미만 관찰)을 스스로 위반 금지', basis:'실시지침' },
+      { id:'C7-2', title:'7.2.2~7.2.3 공법 선정 및 결함별 방안', req:'필수', inputs:'보수·보강 공법 자료, 대상 교량 형식(PSC Box 등) 특성', drawing:'단면보수·표면처리·주입 시공순서·상세도', photo:'-', work:'공법 비교(3개안 이상 권장), 시공순서, 부재·결함별 보수방안 확정', caution:'【주의】 타 구조형식 공법(Steel Box 도장·토공 포장) 복붙 금지, LMC 사하중 검토', basis:'실시지침 / KCS' },
+      { id:'C7-3', title:'7.2.4 개략공사비 산정', req:'필수', inputs:'제3장 결함 수량, 표준품셈·도로공사 단가·물가자료', drawing:'-', photo:'-', work:'항목별 수량산출, 단가, 우선순위별·교량별 개략공사비 집계', caution:'수량×단가 및 합계 수식 자동화, 제3장 수량·요약문 합계 100% 일치', basis:'과업지시서' },
+      { id:'C7-4', title:'7.3 유지관리 방안 및 중점점검사항', req:'필수', inputs:'특이결함(받침 여유량 부족, 보호블럭 침하, 누수 등), 점검요령', drawing:'상태평가 현황도 및 주요손상 위치도', photo:'중점관리 부위 대표 사진', work:'중점 유지관리 사항, 주요손상 위치도, 일상·정기 점검요령 작성', caution:'서두·제7장·제8장·요약문 중점관리 항목 일치, 무관 부재 요령 삭제', basis:'실시지침' }
+    ]
+  },
+  {
+    id: 'ch8', name: '제8장 종합결론', items: [
+      { id:'C8-1', title:'8.1~8.3 종합결론 및 특별관리 사항', req:'필수', inputs:'제1~7장 확정 결과, 책임기술자 최종 소견', drawing:'-', photo:'-', work:'현장조사·상태·안전성·종합등급·결론 및 특별관리 요구사항 기술', caution:'포장 형식 오기(아스콘 vs 콘크리트), 전차 연도 오기 등 최종 교차검증', basis:'실시지침' }
+    ]
+  },
+  {
+    id: 'app', name: '부록', items: [
+      { id:'A1', title:'부록 01~02 심의조치결과 및 과업지시서', req:'필수', inputs:'심의 의견서, 조치결과 대조표, 과업지시서 원본', drawing:'-', photo:'-', work:'심의 지적사항 조치·반영 쪽수 표 및 과업지시서 수록', caution:'심의 지적사항 본문 반영 쪽수 확인', basis:'과업지시서' },
+      { id:'A2', title:'부록 03~06 망도·성과표·상태/안전성자료', req:'필수', inputs:'원시 시험성과표·성적서, 상태평가 상세산출서, MIDAS 입출력', drawing:'전 부재 CAD 외관조사망도(PDF/DWG)', photo:'-', work:'본문 모든 수치의 1차 근거 원시자료 일체 수록', caution:'본문 표의 모든 합계·등급·안전율이 부록에서 추적 가능해야 함', basis:'실시지침' },
+      { id:'A3', title:'부록 07~11 관리대장·사진첩·장비·사전자료', req:'필수', inputs:'시설물관리대장 사본, 장비 검교정 성적서, 사전조사자료', drawing:'-', photo:'현황·외관조사 결함 사진첩(전체), 투입장비·시험기기 사진', work:'관리대장, 결함 사진대지(망도 번호 1:1 연동), 장비 사진·성적서 수록', caution:'사진대지 번호↔망도 번호 일치, 통합본 납품 시 부록 누락 주의', basis:'실시지침' }
+    ]
+  }
+];
+
+const MEDIA_ITEMS = [
+  { id:'D01', kind:'도면 (설계)', title:'교량 종·평면도 (준공도면)', where:'서두, 제2장', fmt:'DWG/PDF', req:'필수', guide:'연장·경간장·폭원(전체폭/유효폭)·노선 이정 확인' },
+  { id:'D02', kind:'도면 (설계)', title:'상부구조 일반도 및 표준횡단면도', where:'제2장, 제5장', fmt:'DWG/PDF', req:'필수', guide:'PSC Box 단면 치수, 포장 두께, 방호벽 제원 확인' },
+  { id:'D03', kind:'도면 (설계)', title:'거더 일반도 및 강연선(PS강재) 배치도', where:'제2장, 제5장', fmt:'DWG/PDF', req:'필수', guide:'종방향 해석·취성파괴 검토 시 Ap·편심 검증' },
+  { id:'D04', kind:'도면 (설계)', title:'상부 배근도 (바닥판·복부·격벽)', where:'제2·3·5장', fmt:'DWG/PDF', req:'필수', guide:'철근탐사(배근간격·피복두께) 대조 및 단면강도 검토' },
+  { id:'D05', kind:'도면 (설계)', title:'교대(A1·A2) 및 교각(P1~Pn) 일반·구조·배근도', where:'제2장, 제5장', fmt:'DWG/PDF', req:'필수', guide:'교대/교각 형식, 기초 제원·저면고 확인' },
+  { id:'D06', kind:'도면 (설계)', title:'교량받침·신축이음 상세도 및 배치도', where:'제2·3·5장', fmt:'DWG/PDF', req:'필수', guide:'고정단·가동단 위치, 받침 설계용량(kN), 설계 신축량 확인' },
+  { id:'D07', kind:'도면 (설계)', title:'지반조사 시추위치도 및 지층단면도', where:'제2장, 제5장', fmt:'PDF', req:'필수', guide:'시추공별 N치·암반선·기초 지지층 확인' },
+  { id:'D08', kind:'도면 (설계)', title:'내진보강 설계/준공 도면 (해당 시)', where:'제2장', fmt:'DWG/PDF', req:'조건부', guide:'내진성능 확보 및 보강 이력 확인' },
+  { id:'D09', kind:'도면 (작성)', title:'시설물 위치도 및 교량기호 정의도', where:'서두, 제1장', fmt:'CAD/이미지', req:'필수', guide:'노선명·이정·진행방향 및 경간/지점 기호 통일' },
+  { id:'D10', kind:'도면 (작성)', title:'외관조사망도 (전 부재)', where:'제3장, 부록03', fmt:'DWG/PDF', req:'필수', guide:'모든 결함 위치·규모 및 사진번호 1:1 매칭' },
+  { id:'D11', kind:'도면 (작성)', title:'교량받침 배치도·기울기·유간·재료시험 위치도', where:'제3장', fmt:'CAD/이미지', req:'필수', guide:'고정단 누락 주의, 시험지점 번호와 결과표 일치' },
+  { id:'D12', kind:'도면 (작성)', title:'구조해석 모델링도·단면도·하천교각 현황도', where:'제5장', fmt:'MIDAS/CAD', req:'필수', guide:'종·횡 모델, 대표 교대/교각 단면, 하상고·기초저면고' },
+  { id:'D13', kind:'도면 (작성)', title:'상태평가 현황도·주요손상 위치도·보수상세도', where:'제7장, 요약문', fmt:'CAD/이미지', req:'필수', guide:'부재별 등급 색상 및 중점관리 부위 표시' },
+  { id:'P01', kind:'사진 (전경)', title:'교량 상부·측면 전경사진 (드론, 상·하행별)', where:'서두, 요약문', fmt:'JPG/PNG', req:'필수', guide:'교량 전체 선형 및 주변 지형·하천 파악' },
+  { id:'P02', kind:'사진 (전경)', title:'부재별 전경 및 교명판·설명판 사진', where:'서두', fmt:'JPG/PNG', req:'필수', guide:'설명판 제원(연장·폭·준공일) 판독 가능 해상도' },
+  { id:'P03', kind:'사진 (조사)', title:'현장조사 수행 전경 (굴절차·드론·보트 등)', where:'제3장', fmt:'JPG/PNG', req:'필수', guide:'실제 현장 접근·조사 수행 증빙' },
+  { id:'P04', kind:'사진 (결함)', title:'상부구조(바닥판·거더 내/외·격벽) 결함 사진대지', where:'제3장, 부록08', fmt:'JPG/PNG', req:'필수', guide:'원경+근경(크랙스케일·줄자), 망도 번호·위치 표기' },
+  { id:'P05', kind:'사진 (결함)', title:'하부구조(교대·교각·보호블럭·세굴) 결함 사진대지', where:'제3장, 부록08', fmt:'JPG/PNG', req:'필수', guide:'균열·백태·박락·체수·보호블럭 침하·세굴 부위' },
+  { id:'P06', kind:'사진 (측정)', title:'교대 기울기·받침 연단/가동량·신축유간 측정 사진', where:'제3장, 부록08', fmt:'JPG/PNG', req:'필수', guide:'측정 눈금·수치 및 온도계 판독 가능 촬영' },
+  { id:'P07', kind:'사진 (결함)', title:'부대시설(포장·배수·방호벽·점검시설) 및 10대 위험요소', where:'제3장, 부록08', fmt:'JPG/PNG', req:'필수', guide:'포장 패임, 배수구 막힘, 철근노출, 점검계단 파손' },
+  { id:'P08', kind:'사진 (시험)', title:'비파괴 강도·코어 채취·철근탐사·탄산화·염화물 사진', where:'제3장, 부록04', fmt:'JPG/PNG', req:'필수', guide:'보드판 시험지점 표기, 탄산화 발색 스케일 판독 가능' },
+  { id:'P09', kind:'사진 (장비)', title:'투입 장비 및 시험기기 일체 사진', where:'부록09', fmt:'JPG/PNG', req:'필수', guide:'표 1.5 사용장비 목록 및 검·교정 성적서와 1:1 대조' },
+  { id:'P10', kind:'사진 (재하/수중)', title:'현장 재하시험 및 수중조사 사진 (해당 시)', where:'제5장, 부록', fmt:'JPG/PNG', req:'조건부', guide:'재하차량 배치·센서 부착 및 수중 기초 상태 증빙' }
+];
+
+const STORE_KEY = 'bridge_modeB_workspace_v1';
+let state = loadState();
+let currentView = 'summary'; // 'summary' | chapter.id | 'media'
+let selectedId = null;
+let showCautions = true;
+let activeRibbon = 'home';
+let expandedFolders = { ch3: true };
+let pendingAttachRole = '일반';
+const sessionUrls = {}; // fileKey -> objectURL for full-size open/preview
+
+function defaultState() {
+  return {
+    meta: { name:'', client:'한국도로공사', type:'PSC Box', len:'', width:'', cls:'1종', lead:'' },
+    entries: {} // id -> { status:'미확보'|'진행중'|'완료', owner:'', value:'', memo:'', files:[{name,size,dataUrl?}] }
+  };
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+  } catch {}
+  return defaultState();
+}
+function persist() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    const t = new Date();
+    document.getElementById('lastSavedLabel').textContent =
+      `저장 ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+  } catch (e) {
+    document.getElementById('lastSavedLabel').textContent = '저장 공간 부족(이미지 축소 필요)';
+  }
+}
+function getEntry(id) {
+  if (!state.entries[id]) state.entries[id] = { status:'미확보', owner:'', value:'', memo:'', files:[] };
+  return state.entries[id];
+}
+function saveProjectMeta() {
+  state.meta = {
+    name: document.getElementById('pjName').value,
+    client: document.getElementById('pjClient').value,
+    type: document.getElementById('pjType').value,
+    len: document.getElementById('pjLen').value,
+    width: document.getElementById('pjWidth').value,
+    cls: document.getElementById('pjClass').value,
+    lead: document.getElementById('pjLead').value
+  };
+  persist();
+}
+function loadMetaToUI() {
+  document.getElementById('pjName').value = state.meta.name || '';
+  document.getElementById('pjClient').value = state.meta.client || '한국도로공사';
+  document.getElementById('pjType').value = state.meta.type || '';
+  document.getElementById('pjLen').value = state.meta.len || '';
+  document.getElementById('pjWidth').value = state.meta.width || '';
+  document.getElementById('pjClass').value = state.meta.cls || '1종';
+  document.getElementById('pjLead').value = state.meta.lead || '';
+}
+
+function switchRibbon(tab, btn) {
+  activeRibbon = tab;
+  document.querySelectorAll('.ribbon-tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderRibbon();
+}
+
+function renderRibbon() {
+  const rb = document.getElementById('ribbonBody');
+  if (activeRibbon === 'home') {
+    rb.innerHTML = `
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn primary" onclick="exportJson()"><span class="ico">💾</span>저장</button>
+          <button class="r-btn" onclick="document.getElementById('jsonLoader').click()"><span class="ico">📂</span>열기</button>
+          <button class="r-btn" onclick="resetProject()"><span class="ico">🆕</span>초기화</button>
+        </div>
+        <div class="ribbon-label">프로젝트</div>
+      </div>
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn primary" onclick="exportCsv()"><span class="ico">📊</span>엑셀(CSV) 내보내기</button>
+          <button class="r-btn" onclick="window.print()"><span class="ico">🖨️</span>인쇄 / PDF</button>
+        </div>
+        <div class="ribbon-label">내보내기</div>
+      </div>
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn ${currentView==='summary'?'active-btn':''}" onclick="selectView('summary')"><span class="ico">📋</span>종합요약</button>
+          <button class="r-btn ${currentView==='media'?'active-btn':''}" onclick="selectView('media')"><span class="ico">🖼️</span>도면·사진 목록</button>
+          <button class="r-btn ${showCautions?'primary':''}" onclick="showCautions=!showCautions;renderRibbon();renderMain()"><span class="ico">⚠️</span>교량 검토·작성 교훈 ${showCautions?'ON':'OFF'}</button>
+        </div>
+        <div class="ribbon-label">보기</div>
+      </div>
+    `;
+  } else if (activeRibbon === 'field') {
+    rb.innerHTML = `
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn ${currentView==='front'?'active-btn':''}" onclick="selectView('front')"><span class="ico">📄</span>서두·요약문</button>
+          <button class="r-btn ${currentView==='ch1'?'active-btn':''}" onclick="selectView('ch1')"><span class="ico">1️⃣</span>제1장 개요</button>
+          <button class="r-btn ${currentView==='ch2'?'active-btn':''}" onclick="selectView('ch2')"><span class="ico">📁</span>제2장 자료수집</button>
+          <button class="r-btn ${currentView==='ch3'?'active-btn':''}" onclick="selectView('ch3')"><span class="ico">🔍</span>제3장 현장조사·시험</button>
+        </div>
+        <div class="ribbon-label">전반부 챕터 이동</div>
+      </div>
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn" onclick="bulkStatus('완료')"><span class="ico">✅</span>현재 시트 전체 완료</button>
+          <button class="r-btn" onclick="bulkStatus('미확보')"><span class="ico">↩️</span>현재 시트 초기화</button>
+        </div>
+        <div class="ribbon-label">일괄 처리</div>
+      </div>
+    `;
+  } else if (activeRibbon === 'eval') {
+    rb.innerHTML = `
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn ${currentView==='ch4'?'active-btn':''}" onclick="selectView('ch4')"><span class="ico">📈</span>제4장 상태평가</button>
+          <button class="r-btn ${currentView==='ch5'?'active-btn':''}" onclick="selectView('ch5')"><span class="ico">🏗️</span>제5장 안전성평가</button>
+          <button class="r-btn ${currentView==='ch6'?'active-btn':''}" onclick="selectView('ch6')"><span class="ico">🏅</span>제6장 종합등급</button>
+          <button class="r-btn ${currentView==='ch7'?'active-btn':''}" onclick="selectView('ch7')"><span class="ico">🛠️</span>제7장 보수·유지</button>
+          <button class="r-btn ${currentView==='ch8'?'active-btn':''}" onclick="selectView('ch8')"><span class="ico">📝</span>제8장 종합결론</button>
+          <button class="r-btn ${currentView==='app'?'active-btn':''}" onclick="selectView('app')"><span class="ico">📎</span>부록</button>
+        </div>
+        <div class="ribbon-label">후반부 챕터 이동</div>
+      </div>
+    `;
+  } else {
+    rb.innerHTML = `
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn primary" onclick="selectView('media')"><span class="ico">🗺️</span>도면·사진 전체 목록</button>
+          <button class="r-btn" onclick="selectView('media');document.getElementById('searchBox').value='도면';renderMain()"><span class="ico">📐</span>도면만 보기</button>
+          <button class="r-btn" onclick="selectView('media');document.getElementById('searchBox').value='사진';renderMain()"><span class="ico">📷</span>사진만 보기</button>
+          <button class="r-btn" onclick="selectView('media');document.getElementById('searchBox').value='';renderMain()"><span class="ico">🔄</span>필터 해제</button>
+        </div>
+        <div class="ribbon-label">도면·사진 필터</div>
+      </div>
+    `;
+  }
+}
+
+function getAllItems() {
+  const list = [];
+  CHAPTERS.forEach(c => c.items.forEach(i => list.push({ ...i, chapterName: c.name, isMedia: false })));
+  MEDIA_ITEMS.forEach(m => list.push({ ...m, chapterName: '도면·사진_목록', isMedia: true }));
+  return list;
+}
+
+function updateStatsAndNav() {
+  const all = getAllItems();
+  let done = 0, wip = 0, none = 0;
+  all.forEach(it => {
+    const st = getEntry(it.id).status;
+    if (st === '완료') done++;
+    else if (st === '진행중') wip++;
+    else none++;
+  });
+  const pct = all.length ? Math.round(done / all.length * 100) : 0;
+  document.getElementById('totalPct').textContent = pct + '%';
+  document.getElementById('totalBar').style.width = pct + '%';
+  document.getElementById('cntDone').textContent = '완료 ' + done;
+  document.getElementById('cntWip').textContent = '진행 ' + wip;
+  document.getElementById('cntNone').textContent = '미확보 ' + none;
+
+  const nav = document.getElementById('navList');
+  let html = `<li class="nav-item ${currentView==='summary'?'active':''}" onclick="selectView('summary')">
+    <span>📋 종합요약</span><span class="nav-badge ${pct===100?'done':''}">${pct}%</span>
+  </li>`;
+  CHAPTERS.forEach(ch => {
+    const d = ch.items.filter(i => getEntry(i.id).status === '완료').length;
+    const isOpen = !!expandedFolders[ch.id];
+    html += `<li class="nav-item ${currentView===ch.id?'active':''}" onclick="toggleFolder('${ch.id}')">
+      <span>${isOpen ? '📂' : '📁'} ${ch.name}</span><span class="nav-badge ${d===ch.items.length?'done':''}">${d}/${ch.items.length}</span>
+    </li>`;
+    if (isOpen) {
+      html += `<ul class="tree-children">` + ch.items.map(it => {
+        const st = getEntry(it.id).status;
+        const dot = st === '완료' ? 'dot-done' : (st === '진행중' ? 'dot-wip' : 'dot-none');
+        return `<li class="tree-child ${selectedId===it.id?'active':''}" onclick="selectChapterItem('${ch.id}','${it.id}')">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(it.title)}</span>
+          <span class="tree-dot ${dot}" title="${st}"></span>
+        </li>`;
+      }).join('') + `</ul>`;
+    }
+  });
+  const md = MEDIA_ITEMS.filter(i => getEntry(i.id).status === '완료').length;
+  html += `<li class="nav-item ${currentView==='media'?'active':''}" onclick="selectView('media')" style="margin-top:6px;border-top:1px solid #E2E8F0;padding-top:10px;">
+    <span>🖼️ 도면·사진 목록</span><span class="nav-badge ${md===MEDIA_ITEMS.length?'done':''}">${md}/${MEDIA_ITEMS.length}</span>
+  </li>`;
+  nav.innerHTML = html;
+}
+
+function toggleFolder(chId) {
+  expandedFolders[chId] = !expandedFolders[chId];
+  currentView = chId;
+  renderRibbon();
+  updateStatsAndNav();
+  renderMain();
+  renderEditor();
+}
+function selectChapterItem(chId, itemId) {
+  expandedFolders[chId] = true;
+  currentView = chId;
+  selectedId = itemId;
+  renderRibbon();
+  updateStatsAndNav();
+  renderMain();
+  renderEditor();
+}
+function selectView(viewId) {
+  currentView = viewId;
+  if (CHAPTERS.some(c => c.id === viewId)) expandedFolders[viewId] = true;
+  selectedId = null;
+  renderRibbon();
+  updateStatsAndNav();
+  renderMain();
+  renderEditor();
+}
+
+function pillReq(r) {
+  if (r === '필수') return `<span class="pill pill-req">필수</span>`;
+  if (r === '발주처특수') return `<span class="pill pill-spc">발주처</span>`;
+  return `<span class="pill pill-opt">조건부</span>`;
+}
+function pillStatus(s) {
+  if (s === '완료') return `<span class="pill st-done">완료</span>`;
+  if (s === '진행중') return `<span class="pill st-wip">진행중</span>`;
+  return `<span class="pill st-none">미확보</span>`;
+}
+
+function renderMain() {
+  const area = document.getElementById('mainArea');
+  const q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
+  const sf = document.getElementById('statusFilter').value;
+
+  if (currentView === 'summary') {
+    document.getElementById('viewTitle').textContent = '종합요약 (모드 B 작성 진척 현황)';
+    document.getElementById('viewSub').textContent = '챕터별 항목 수, 도면·사진 확보 현황 및 작성 절차';
+    const all = getAllItems();
+    const doneAll = all.filter(i => getEntry(i.id).status === '완료').length;
+    const chItems = all.filter(i => !i.isMedia);
+    const chDone = chItems.filter(i => getEntry(i.id).status === '완료').length;
+    const mDone = MEDIA_ITEMS.filter(i => getEntry(i.id).status === '완료').length;
+    const attachCnt = Object.values(state.entries).reduce((a, e) => a + (e.files?.length || 0), 0);
+
+    let rows = CHAPTERS.map(ch => {
+      const t = ch.items.length;
+      const d = ch.items.filter(i => getEntry(i.id).status === '완료').length;
+      const w = ch.items.filter(i => getEntry(i.id).status === '진행중').length;
+      const dr = ch.items.filter(i => i.drawing && i.drawing !== '-').length;
+      const ph = ch.items.filter(i => i.photo && i.photo !== '-').length;
+      return `<tr onclick="selectView('${ch.id}')">
+        <td><strong>${ch.name}</strong></td>
+        <td style="text-align:center">${t}</td>
+        <td style="text-align:center">${dr}</td>
+        <td style="text-align:center">${ph}</td>
+        <td style="text-align:center">${w}</td>
+        <td style="text-align:center"><strong>${d}</strong></td>
+        <td style="text-align:center">${Math.round(d/t*100)}%</td>
+      </tr>`;
+    }).join('');
+
+    area.innerHTML = `
+      <div class="dash-grid">
+        <div class="dash-card"><div class="k">전체 진척률</div><div class="v">${Math.round(doneAll/all.length*100)}%</div></div>
+        <div class="dash-card"><div class="k">본문·부록 항목</div><div class="v">${chDone} / ${chItems.length}</div></div>
+        <div class="dash-card"><div class="k">도면·사진 확보</div><div class="v">${mDone} / ${MEDIA_ITEMS.length}</div></div>
+        <div class="dash-card"><div class="k">첨부된 파일 수</div><div class="v">${attachCnt} 건</div></div>
+      </div>
+      <table class="grid">
+        <thead><tr><th>챕터 (클릭하여 이동)</th><th>총 항목</th><th>도면 필요</th><th>사진 필요</th><th>진행중</th><th>완료</th><th>진척률</th></tr></thead>
+        <tbody>${rows}
+          <tr onclick="selectView('media')" style="background:#F8FAFC">
+            <td><strong>🖼️ 도면·사진 전용 목록</strong></td>
+            <td style="text-align:center">${MEDIA_ITEMS.length}</td>
+            <td style="text-align:center">13</td>
+            <td style="text-align:center">10</td>
+            <td style="text-align:center">${MEDIA_ITEMS.filter(i=>getEntry(i.id).status==='진행중').length}</td>
+            <td style="text-align:center"><strong>${mDone}</strong></td>
+            <td style="text-align:center">${Math.round(mDone/MEDIA_ITEMS.length*100)}%</td>
+          </tr>
+        </tbody>
+      </table>
+    `;
+    return;
+  }
+
+  if (currentView === 'media') {
+    document.getElementById('viewTitle').textContent = '도면·사진 수집 체크리스트 (23종)';
+    document.getElementById('viewSub').textContent = '항목을 클릭하여 우측에서 도면/사진 파일을 첨부하고 확보 상태를 변경하세요.';
+    const filtered = MEDIA_ITEMS.filter(m => {
+      const e = getEntry(m.id);
+      if (sf !== 'ALL' && e.status !== sf) return false;
+      if (q && !(m.title + m.kind + m.where + m.guide + (e.value||'')).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const rows = filtered.map((m, i) => {
+      const e = getEntry(m.id);
+      return `<tr class="${selectedId===m.id?'selected':''}" onclick="selectItem('${m.id}')">
+        <td style="text-align:center">${i+1}</td>
+        <td style="text-align:center">${m.kind}</td>
+        <td><strong>${m.title}</strong><div style="font-size:11px;color:#64748B;margin-top:2px">${m.guide}</div></td>
+        <td style="text-align:center">${m.where}</td>
+        <td style="text-align:center">${pillReq(m.req)}</td>
+        <td style="text-align:center">${pillStatus(e.status)}</td>
+        <td style="text-align:center">${e.files?.length ? '📎 ' + e.files.length : '-'}</td>
+      </tr>`;
+    }).join('');
+    area.innerHTML = `<table class="grid">
+      <thead><tr><th style="width:45px">No</th><th style="width:105px">분류</th><th>도면 / 사진 항목명</th><th style="width:95px">수록 장</th><th style="width:65px">구분</th><th style="width:72px">상태</th><th style="width:60px">첨부</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="7" style="text-align:center;padding:24px;color:#64748B">조건에 맞는 항목이 없습니다.</td></tr>'}</tbody>
+    </table>`;
+    return;
+  }
+
+  const ch = CHAPTERS.find(c => c.id === currentView);
+  if (!ch) return;
+  document.getElementById('viewTitle').textContent = ch.name + ' 작성 항목';
+  document.getElementById('viewSub').textContent = `총 ${ch.items.length}개 세부항목 — 항목을 클릭해 우측에서 현장 수치·메모·첨부파일을 입력하세요.`;
+
+  const filtered = ch.items.filter(it => {
+    const e = getEntry(it.id);
+    if (sf !== 'ALL' && e.status !== sf) return false;
+    if (q && !(it.title + it.inputs + it.drawing + it.photo + it.work + (e.value||'')).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const rows = filtered.map((it, idx) => {
+    const e = getEntry(it.id);
+    const valPreview = e.value ? `<div style="margin-top:4px;color:#1D4ED8;font-size:11.5px;">✏️ ${escHtml(e.value).slice(0,70)}${e.value.length>70?'...':''}</div>` : '';
+    const cautionRow = showCautions ? `<div style="margin-top:4px;font-size:11px;color:#B45309;">⚠️ ${it.caution}</div>` : '';
+    return `<tr class="${selectedId===it.id?'selected':''}" onclick="selectItem('${it.id}')">
+      <td style="text-align:center">${idx+1}</td>
+      <td><strong>${it.title}</strong>${valPreview}${cautionRow}</td>
+      <td style="text-align:center">${pillReq(it.req)}</td>
+      <td>${it.inputs}</td>
+      <td>${it.drawing === '-' ? '-' : '📐 ' + it.drawing}<br/>${it.photo === '-' ? '' : '📷 ' + it.photo}</td>
+      <td style="text-align:center">${pillStatus(e.status)}<div style="font-size:10.5px;color:#64748B;margin-top:2px">${e.owner||''}</div></td>
+      <td style="text-align:center">${e.files?.length ? '📎 ' + e.files.length : '-'}</td>
+    </tr>`;
+  }).join('');
+
+  area.innerHTML = `<table class="grid">
+    <thead><tr><th style="width:42px">No</th><th style="width:28%">절 / 세부작성항목</th><th style="width:62px">구분</th><th style="width:24%">필요 입력자료</th><th style="width:22%">필요 도면 / 사진</th><th style="width:72px">상태</th><th style="width:55px">첨부</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="7" style="text-align:center;padding:24px;color:#64748B">조건에 맞는 항목이 없습니다.</td></tr>'}</tbody>
+  </table>`;
+}
+
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function selectItem(id) {
+  selectedId = id;
+  renderMain();
+  renderEditor();
+}
+
+function findItem(id) {
+  for (const c of CHAPTERS) {
+    const f = c.items.find(i => i.id === id);
+    if (f) return { ...f, chapterName: c.name, isMedia: false };
+  }
+  const m = MEDIA_ITEMS.find(i => i.id === id);
+  if (m) return { ...m, chapterName: '도면·사진 목록', isMedia: true };
+  return null;
+}
+
+function renderEditor() {
+  const ed = document.getElementById('editorPanel');
+  if (!selectedId) return;
+  const it = findItem(selectedId);
+  if (!it) return;
+  const e = getEntry(it.id);
+
+  const filesHtml = (e.files || []).map((f, idx) => {
+    const roleTag = f.role ? `[${escHtml(f.role)}] ` : '';
+    const canOpen = !!(f.dataUrl || sessionUrls[f.uid]);
+    return `<div class="attach-item">
+      <span style="cursor:${canOpen?'pointer':'default'};color:${canOpen?'#1D4ED8':'inherit'};text-decoration:${canOpen?'underline':'none'};"
+            onclick="openAttachment('${it.id}',${idx})" title="${canOpen?'클릭하여 열기':'파일명만 기록됨(다시 첨부하면 미리보기 가능)'}">
+        📎 ${roleTag}${escHtml(f.name)} (${Math.round((f.size||0)/1024)}KB)
+      </span>
+      <button onclick="removeAttach('${it.id}',${idx})" style="border:none;background:none;color:#B91C1C;cursor:pointer;font-weight:700;">✕</button>
+    </div>`;
+  }).join('');
+
+  const thumbsHtml = (e.files || []).map((f, idx) => {
+    const src = sessionUrls[f.uid] || f.dataUrl;
+    if (!src || (f.type && !f.type.startsWith('image/') && !f.dataUrl)) return '';
+    return `<img class="thumb" style="cursor:pointer;" src="${src}" title="${escHtml(f.name)} (클릭하여 크게 보기)" onclick="openAttachment('${it.id}',${idx})"/>`;
+  }).join('');
+
+  const drawingBtn = (!it.isMedia && it.drawing && it.drawing !== '-')
+    ? `<button class="click-card" onclick="triggerAttach('도면','.pdf,.dwg,.dxf,.png,.jpg,.jpeg')">
+        <span>📐 <strong>도면:</strong> ${escHtml(it.drawing)}</span><span class="tag">도면 열기</span>
+      </button>` : '';
+  const photoBtn = (!it.isMedia && it.photo && it.photo !== '-')
+    ? `<button class="click-card" onclick="triggerAttach('사진','image/*')">
+        <span>📷 <strong>사진:</strong> ${escHtml(it.photo)}</span><span class="tag">사진 열기</span>
+      </button>` : '';
+  const docBtn = !it.isMedia
+    ? `<button class="click-card" onclick="triggerAttach('자료/성적서','.pdf,.xlsx,.xls,.csv,.hwp,.hwpx,.docx,.txt')">
+        <span>📄 <strong>야장·성적서·문서:</strong> ${escHtml(it.inputs)}</span><span class="tag">파일 열기</span>
+      </button>`
+    : `<button class="click-card" onclick="triggerAttach('${it.kind.startsWith('사진')?'사진':'도면'}','${it.kind.startsWith('사진')?'image/*':'.pdf,.dwg,.dxf,.png,.jpg,.jpeg'}')">
+        <span>${it.kind.startsWith('사진')?'📷':'📐'} <strong>${escHtml(it.title)}</strong></span><span class="tag">파일 열기</span>
+      </button>`;
+
+  ed.innerHTML = `
+    <h3>${escHtml(it.title)}</h3>
+    <div class="editor-meta">${escHtml(it.chapterName)} · ${it.isMedia ? escHtml(it.kind) : escHtml(it.basis)}</div>
+
+    <div class="e-sec">
+      <label>확보 / 작성 상태</label>
+      <div class="status-btns">
+        <button class="status-btn ${e.status==='미확보'?'active-none':''}" onclick="setStatus('${it.id}','미확보')">미확보</button>
+        <button class="status-btn ${e.status==='진행중'?'active-wip':''}" onclick="setStatus('${it.id}','진행중')">진행중</button>
+        <button class="status-btn ${e.status==='완료'?'active-done':''}" onclick="setStatus('${it.id}','완료')">완료</button>
+      </div>
+    </div>
+
+    <div class="e-sec">
+      <label>필요 자료·도면·사진 (클릭하면 파일 선택창이 열립니다)</label>
+      ${docBtn}${drawingBtn}${photoBtn}
+      <div class="attach-list">${filesHtml}</div>
+      ${thumbsHtml ? `<div class="thumb-grid">${thumbsHtml}</div>` : ''}
+    </div>
+
+    <div class="e-sec">
+      <label>담당자</label>
+      <input class="e-input" value="${escHtml(e.owner||'')}" placeholder="예: 홍길동 (외관조사팀)" oninput="updateField('${it.id}','owner',this.value)"/>
+    </div>
+
+    <div class="e-sec">
+      <label>현장 입력값 / 핵심 수치 / 작성 내용</label>
+      <textarea class="e-textarea" placeholder="실제 조사 수치(예: 균열폭 0.3mm 2.6m, 압축강도 42.5MPa), 파일 위치, 판단 근거를 입력하세요..." oninput="updateField('${it.id}','value',this.value)">${escHtml(e.value||'')}</textarea>
+    </div>
+
+    ${!it.isMedia ? `
+      <div class="e-sec"><label>분석·계산·작성 가이드</label><div class="e-box">${escHtml(it.work)}</div></div>
+      <div class="e-sec"><label>주의사항 (교량 검토·작성 교훈)</label><div class="warn-box">⚠️ ${escHtml(it.caution)}</div></div>
+    ` : `
+      <div class="e-sec"><label>확인·촬영·작도 기준</label><div class="e-box">${escHtml(it.guide)}<br/>파일 형태: ${escHtml(it.fmt)} / 수록 장: ${escHtml(it.where)}</div></div>
+    `}
+  `;
+}
+
+function setStatus(id, st) {
+  getEntry(id).status = st;
+  persist();
+  updateStatsAndNav();
+  renderMain();
+  renderEditor();
+}
+function updateField(id, key, val) {
+  getEntry(id)[key] = val;
+  persist();
+  renderMain();
+}
+function triggerAttach(role, accept) {
+  pendingAttachRole = role || '일반';
+  const picker = document.getElementById('attachPicker');
+  picker.accept = accept || '';
+  picker.click();
+}
+function handleAttachFiles(ev) {
+  if (!selectedId) return;
+  const files = Array.from(ev.target.files || []);
+  const e = getEntry(selectedId);
+  files.forEach(file => {
+    const uid = 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    const rec = { uid, role: pendingAttachRole, name: file.name, size: file.size, type: file.type || '' };
+    const objUrl = URL.createObjectURL(file);
+    sessionUrls[uid] = objUrl;
+    if (file.type.startsWith('image/')) {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxW = 800;
+          const scale = Math.min(1, maxW / img.width);
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          rec.dataUrl = c.toDataURL('image/jpeg', 0.78);
+        } catch {}
+        persist();
+        renderEditor();
+      };
+      img.src = objUrl;
+    }
+    e.files.push(rec);
+    if (e.status === '미확보') e.status = '진행중';
+  });
+  ev.target.value = '';
+  persist();
+  updateStatsAndNav();
+  renderMain();
+  renderEditor();
+}
+function openAttachment(id, idx) {
+  const f = (getEntry(id).files || [])[idx];
+  if (!f) return;
+  const src = sessionUrls[f.uid] || f.dataUrl;
+  if (!src) {
+    alert(`'${f.name}' 파일은 이전 세션에서 파일명만 저장되었습니다.\n미리보기를 원하시면 위 버튼으로 파일을 다시 선택해 주세요.`);
+    return;
+  }
+  if ((f.type && f.type.startsWith('image/')) || f.dataUrl) {
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('lightboxCaption').textContent = `[${f.role||'첨부'}] ${f.name}`;
+    document.getElementById('lightbox').classList.add('open');
+  } else {
+    window.open(src, '_blank');
+  }
+}
+function closeLightbox(ev) {
+  if (ev && ev.target && ev.target.id !== 'lightbox') return;
+  document.getElementById('lightbox').classList.remove('open');
+}
+function removeAttach(id, idx) {
+  getEntry(id).files.splice(idx, 1);
+  persist();
+  renderMain();
+  renderEditor();
+}
+function bulkStatus(st) {
+  const ch = CHAPTERS.find(c => c.id === currentView);
+  const targets = ch ? ch.items : (currentView === 'media' ? MEDIA_ITEMS : []);
+  if (!targets.length) return alert('챕터 또는 도면·사진 시트를 먼저 선택하세요.');
+  targets.forEach(it => { getEntry(it.id).status = st; });
+  persist();
+  updateStatsAndNav();
+  renderMain();
+  renderEditor();
+}
+function exportJson() {
+  const name = (state.meta.name || '교량_정밀안전진단').replace(/[\\/:*?"<>|]/g, '_');
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${name}_입력데이터.json`;
+  a.click();
+}
+function handleLoadJson(ev) {
+  const f = ev.target.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      state = Object.assign(defaultState(), JSON.parse(r.result));
+      persist();
+      loadMetaToUI();
+      updateStatsAndNav();
+      renderMain();
+      renderEditor();
+      alert('프로젝트 데이터를 불러왔습니다.');
+    } catch { alert('올바른 JSON 파일이 아닙니다.'); }
+  };
+  r.readAsText(f, 'utf-8');
+  ev.target.value = '';
+}
+function exportCsv() {
+  const rows = [['시트/챕터','ID','항목명','구분','상태','담당자','입력값/메모','첨부파일','필요도면','필요사진','주의사항/기준']];
+  getAllItems().forEach(it => {
+    const e = getEntry(it.id);
+    rows.push([
+      it.chapterName, it.id, it.title, it.req, e.status, e.owner || '',
+      e.value || '', (e.files||[]).map(f=>f.name).join('; '),
+      it.drawing || (it.isMedia && it.kind.startsWith('도면') ? it.title : '-'),
+      it.photo || (it.isMedia && it.kind.startsWith('사진') ? it.title : '-'),
+      it.caution || it.guide || ''
+    ]);
+  });
+  const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',')).join('\r\n');
+  const name = (state.meta.name || '교량_정밀안전진단').replace(/[\\/:*?"<>|]/g, '_');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `${name}_입력체크리스트.csv`;
+  a.click();
+}
+function resetProject() {
+  if (!confirm('입력된 모든 내용과 상태를 초기화할까요?')) return;
+  state = defaultState();
+  persist();
+  loadMetaToUI();
+  selectView('summary');
+}
+
+// 초기 실행
+loadMetaToUI();
+renderRibbon();
+updateStatsAndNav();
+renderMain();
+</script>
+</body>
+</html>
