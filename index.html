@@ -511,7 +511,7 @@
 <div class="intro-splash" id="introSplash">
   <div class="intro-wrap">
     <div class="intro-title">STRUAXLab 교량 정밀안전진단 보고서 검토·작성 시스템</div>
-    <video id="introVideo" class="intro-video" src="./STRUAXLab_Diagnostic_Report_Audit_30s.mp4" controls playsinline onended="enterMainApp()"></video>
+    <video id="introVideo" class="intro-video" src="STRUAXLab_Diagnostic_Report_Audit_30s.mp4" preload="auto" controls playsinline onended="enterMainApp()" onerror="handleVideoError()"></video>
     <div class="intro-controls">
       <button id="btnSoundToggle" class="intro-btn sound-on" onclick="toggleIntroSound()">🔊 소리 끄기</button>
       <button class="intro-btn primary" onclick="enterMainApp()">메인 프로그램 바로 시작 →</button>
@@ -1867,6 +1867,14 @@ function replayIntro() {
     updateSoundBtn();
     v.play().catch(()=>{});
   });
+}
+function handleVideoError() {
+  const hint = document.getElementById('introHint');
+  const v = document.getElementById('introVideo');
+  const srcUrl = v ? v.currentSrc : 'STRUAXLab_Diagnostic_Report_Audit_30s.mp4';
+  if (hint) {
+    hint.innerHTML = `<span style="color:#FCA5A5;">⚠️ 영상을 불러올 수 없습니다.</span> GitHub 저장소 루트에 <b>STRUAXLab_Diagnostic_Report_Audit_30s.mp4</b> 파일이 index.html과 같은 위치(대소문자 일치)에 올라가 있는지 확인하세요.<br/><span style="font-size:11px;color:#94A3B8;">요청 주소: ${escHtml(srcUrl)}</span>`;
+  }
 }
 function startIntroVideo() {
   const v = document.getElementById('introVideo');
