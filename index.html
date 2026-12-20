@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>교량 정밀안전진단 보고서 작성 입력 시스템 (모드 B)</title>
+<title>교량 정밀안전진단 보고서 검토·작성 시스템</title>
 <style>
   :root {
     --navy: #1B365D;
@@ -43,8 +43,45 @@
     justify-content: space-between;
     padding: 6px 16px;
     font-size: 12.5px;
+    gap: 12px;
   }
-  .titlebar-left { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .titlebar-left { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
+  .mode-switch {
+    display: flex;
+    gap: 6px;
+    background: rgba(255,255,255,0.08);
+    padding: 3px;
+    border-radius: 6px;
+  }
+  .mode-btn {
+    border: 1px solid rgba(255,255,255,0.2);
+    background: transparent;
+    color: #E2E8F0;
+    padding: 5px 14px;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .mode-btn:hover { background: rgba(255,255,255,0.16); color: #fff; }
+  .mode-btn.active-write { background: #2563EB; border-color: #60A5FA; color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.25); }
+  .mode-btn.active-review { background: #0D9488; border-color: #5EEAD4; color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.25); }
+  .req-btn {
+    border: 1px solid #F59E0B;
+    background: rgba(245,158,11,0.18);
+    color: #FEF3C7;
+    padding: 5px 12px;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .req-btn:hover, .req-btn.active { background: #D97706; color: #fff; }
   .titlebar-badge {
     background: #3B82F6;
     color: #fff;
@@ -227,6 +264,20 @@
   .lightbox img { max-width: 90vw; max-height: 80vh; border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); background: #fff; }
   .lightbox-bar { color: #fff; margin-top: 12px; display: flex; gap: 14px; align-items: center; font-size: 13px; }
   .lightbox-close { background: #EF4444; color: #fff; border: none; padding: 6px 14px; border-radius: 5px; cursor: pointer; font-weight: 700; }
+  .calc-modal {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 9998;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .calc-modal.open { display: flex; }
+  .calc-card {
+    background: #fff; border-radius: 8px; width: 520px; max-width: 95vw;
+    padding: 18px 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.25);
+  }
+  .calc-card h3 { margin: 0 0 12px 0; color: var(--navy); font-size: 15px; border-bottom: 2px solid var(--navy); padding-bottom: 6px; }
+  .calc-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 12.5px; }
+  .calc-row label { width: 130px; font-weight: 600; color: #334155; }
+  .calc-row input { flex: 1; padding: 5px 8px; border: 1px solid var(--border); border-radius: 4px; font-size: 12.5px; }
+  .calc-res { background: #EFF6FF; border: 1px solid #93C5FD; border-radius: 5px; padding: 10px 12px; font-size: 13px; color: #1E3A8A; font-weight: 700; margin: 10px 0 14px 0; }
   .nav-badge {
     font-size: 11px;
     padding: 1px 6px;
@@ -380,34 +431,38 @@
   .dash-card .k { font-size: 11.5px; color: var(--muted); font-weight: 600; }
   .dash-card .v { font-size: 22px; font-weight: 800; color: var(--navy); margin-top: 4px; }
 
+  #printReport { display: none; }
   @media print {
-    .titlebar, .ribbon-tabs, .ribbon-body, .sidebar, .editor { display: none !important; }
-    body { height: auto; overflow: visible; }
-    .table-wrap { overflow: visible; }
+    .titlebar, .ribbon-tabs, .ribbon-body, .project-strip, .workspace, .lightbox { display: none !important; }
+    body { height: auto; overflow: visible; background: #fff; }
+    #printReport { display: block !important; padding: 10mm; font-size: 9.5pt; }
+    #printReport h1 { color: #1B365D; border-bottom: 2px solid #1B365D; padding-bottom: 4px; font-size: 16pt; }
+    #printReport h2 { color: #1B365D; font-size: 11.5pt; margin-top: 14px; border-left: 3px solid #1B365D; padding-left: 6px; }
+    #printReport table { width: 100%; border-collapse: collapse; margin: 6px 0 12px 0; font-size: 8.5pt; }
+    #printReport th { background: #1B365D; color: #fff; padding: 5px; border: 1px solid #94a3b8; }
+    #printReport td { padding: 5px; border: 1px solid #cbd5e1; vertical-align: top; }
   }
 </style>
 </head>
 <body>
 
-<!-- 상단 타이틀바 -->
+<!-- 상단 타이틀바 (최상위 대등 모드: 검토 / 작성 + 발주처 요청사항) -->
 <div class="titlebar">
   <div class="titlebar-left">
-    <span class="titlebar-badge">모드 B</span>
-    <span>교량 정밀안전진단 보고서 작성 · 대화형 입력 시스템</span>
+    <span>🏗️ 교량 정밀안전진단</span>
+  </div>
+  <div class="mode-switch">
+    <button id="btnModeReview" class="mode-btn" onclick="switchTopMode('review')">🔎 보고서 검토</button>
+    <button id="btnModeWrite" class="mode-btn active-write" onclick="switchTopMode('write')">✍️ 보고서 작성</button>
   </div>
   <div class="titlebar-right">
-    <span><span class="autosave-dot"></span>브라우저 자동저장 활성</span>
+    <span><span class="autosave-dot"></span>자동저장</span>
     <span id="lastSavedLabel">저장됨</span>
   </div>
 </div>
 
-<!-- 리본 탭 -->
-<div class="ribbon-tabs">
-  <button class="ribbon-tab active" onclick="switchRibbon('home', this)">홈 (프로젝트·내보내기)</button>
-  <button class="ribbon-tab" onclick="switchRibbon('field', this)">현장조사·자료 (서두~제3장)</button>
-  <button class="ribbon-tab" onclick="switchRibbon('eval', this)">평가·보고서 (제4장~부록)</button>
-  <button class="ribbon-tab" onclick="switchRibbon('media', this)">도면·사진 관리</button>
-</div>
+<!-- 리본 탭 (모드별 동적 구성) -->
+<div class="ribbon-tabs" id="ribbonTabs"></div>
 
 <!-- 리본 바디 -->
 <div class="ribbon-body" id="ribbonBody"></div>
@@ -456,7 +511,7 @@
     <div class="content-header">
       <div>
         <h2 class="content-title" id="viewTitle">종합요약</h2>
-        <div class="content-sub" id="viewSub">챕터별 진척 현황 및 모드 B 작성 절차</div>
+        <div class="content-sub" id="viewSub">챕터별 진척 현황 및 작성 절차</div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
         <input class="r-input" id="searchBox" placeholder="항목·자료·도면 검색..." oninput="renderMain()" style="width:190px"/>
@@ -480,18 +535,35 @@
       1. 상단 <b>교량 기본 제원</b>을 입력합니다.<br/>
       2. 리본 메뉴 또는 좌측 목록에서 챕터·도면·사진 시트를 선택합니다.<br/>
       3. 항목 클릭 → 확보상태(미확보/진행중/완료), 실제 조사 수치·텍스트, 첨부파일(도면·사진)을 입력합니다.<br/>
-      4. 입력이 끝나면 리본 <b>[홈 → 저장]</b> 또는 <b>[엑셀(CSV) 내보내기]</b>로 저장합니다. 저장한 프로젝트 파일을 AI에 전달하면 2.2~2.5단계(보고서 자동 작성)로 바로 이어집니다.
+      4. 입력이 끝나면 리본 <b>[홈 → PDF 저장 / HWP 저장]</b> 또는 <b>[엑셀(CSV) 내보내기]</b>로 저장합니다. 저장한 HWP 파일은 <b>[열기]</b>로 다시 불러와 이어서 작업할 수 있습니다.
     </div>
   </section>
 </div>
 
-<input type="file" id="jsonLoader" accept=".json" style="display:none" onchange="handleLoadJson(event)"/>
+<input type="file" id="docLoader" accept=".pdf,.hwp,.hwpx,.html,.json" style="display:none" onchange="handleOpenDoc(event)"/>
+<input type="file" id="reviewFilesPicker" multiple accept=".pdf,.hwp,.hwpx,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.dwg,.dxf" style="display:none" onchange="handleReviewSourceFiles(event)"/>
+<input type="file" id="clientReqPicker" multiple accept=".pdf,.hwp,.hwpx,.xlsx,.xls,.docx,.png,.jpg,.jpeg" style="display:none" onchange="handleClientReqFiles(event)"/>
 <input type="file" id="attachPicker" multiple style="display:none" onchange="handleAttachFiles(event)"/>
+<div id="printReport"></div>
 <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
   <img id="lightboxImg" src="" alt=""/>
   <div class="lightbox-bar">
     <span id="lightboxCaption"></span>
     <button class="lightbox-close" onclick="closeLightbox()">닫기</button>
+  </div>
+</div>
+<div class="calc-modal" id="calcModal" onclick="if(event.target.id==='calcModal')closeCalc()">
+  <div class="calc-card">
+    <h3>간편 공학 계산기 (받침 이동량 · 상태평가 등급)</h3>
+    <div style="font-weight:700;color:#1B365D;margin-bottom:6px;">① 교량받침 이론이동량 (ΔL = L × α × ΔT)</div>
+    <div class="calc-row"><label>신축길이 L (m)</label><input id="calcL" type="number" value="290" oninput="runCalc()"/></div>
+    <div class="calc-row"><label>온도변화 ΔT (℃)</label><input id="calcDT" type="number" value="15" oninput="runCalc()"/></div>
+    <div class="calc-row"><label>열팽창계수 α (×10⁻⁵)</label><input id="calcAlpha" type="number" step="0.1" value="1.0" oninput="runCalc()"/></div>
+    <div class="calc-res" id="calcBearingRes">이론이동량: 43.50 mm (단위온도당 2.90 mm/℃)</div>
+    <div style="font-weight:700;color:#1B365D;margin-bottom:6px;">② 상태평가 결함도 환산점수 → 등급 판정</div>
+    <div class="calc-row"><label>결함도 환산점수</label><input id="calcScore" type="number" step="0.001" value="0.261" oninput="runCalc()"/></div>
+    <div class="calc-res" id="calcGradeRes">판정 등급: C등급 (보통) — 기준: 0.26 이상 ~ 0.49 미만</div>
+    <div style="text-align:right;"><button class="lightbox-close" style="background:var(--navy)" onclick="closeCalc()">닫기</button></div>
   </div>
 </div>
 
@@ -614,9 +686,19 @@ const MEDIA_ITEMS = [
   { id:'P10', kind:'사진 (재하/수중)', title:'현장 재하시험 및 수중조사 사진 (해당 시)', where:'제5장, 부록', fmt:'JPG/PNG', req:'조건부', guide:'재하차량 배치·센서 부착 및 수중 기초 상태 증빙' }
 ];
 
+const REVIEW_STEPS = [
+  { id:'1.1', title:'1.1 기존 보고서 읽기·색인', desc:'목차·쪽수 색인화, 시설물 제원 및 진단 개요 추출' },
+  { id:'1.2', title:'1.2 규정 목차·항목 적합성', desc:'발주처·관련 규정상 필수 목차, 순서, 서식 누락 여부 검토' },
+  { id:'1.3', title:'1.3 불일치·계산·판정·전문가의견', desc:'표/본문 불일치, 상태평가·받침·내하력·공사비 재계산, 등급 판정 및 전문가 의견 합리성' },
+  { id:'1.4', title:'1.4 요약보고서 정합성', desc:'요약보고서가 본 보고서의 등급·수치·결론·권고를 정확히 반영하는지 검토' },
+  { id:'1.5', title:'1.5 보고서 내 일관성', desc:'수치, 단위, 부재명, 상·하행 구분, 날짜, 도면·사진 번호 일치 여부' },
+  { id:'1.6', title:'1.6 검토보고서 작성', desc:'항목·쪽수·보고서 기재내용·검토의견·구분(중대/주요/경미) 확정 및 출력' }
+];
+
 const STORE_KEY = 'bridge_modeB_workspace_v1';
 let state = loadState();
-let currentView = 'summary'; // 'summary' | chapter.id | 'media'
+let topMode = 'write'; // 'write' | 'review'
+let currentView = 'summary'; // write: 'summary'|ch.id|'media'|'clientReq', review: 'review'|'review_1.1'..'review_1.6'|'clientReq'
 let selectedId = null;
 let showCautions = true;
 let activeRibbon = 'home';
@@ -627,13 +709,34 @@ const sessionUrls = {}; // fileKey -> objectURL for full-size open/preview
 function defaultState() {
   return {
     meta: { name:'', client:'한국도로공사', type:'PSC Box', len:'', width:'', cls:'1종', lead:'' },
-    entries: {} // id -> { status:'미확보'|'진행중'|'완료', owner:'', value:'', memo:'', files:[{name,size,dataUrl?}] }
+    clientReq: {
+      standard: '시설물안전법 · 「시설물의 안전 및 유지관리 실시 등에 관한 지침」(교량편)',
+      outputFmt: 'HWP + PDF',
+      tocRule: '서두 · 요약문 · 제1장~제8장 · 부록 (발주처 과업지시서 우선)',
+      specialNotes: '',
+      files: []
+    },
+    entries: {}, // id -> { status:'미확보'|'진행중'|'완료', owner:'', value:'', memo:'', files:[] }
+    reviews: [], // { id, step, chapter, item, page, reported, opinion, severity, basis }
+    reviewSources: [] // { uid, name, size, type }
   };
 }
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return Object.assign(defaultState(), JSON.parse(raw));
+    if (raw) {
+      const p = JSON.parse(raw);
+      const d = defaultState();
+      return {
+        ...d,
+        ...p,
+        meta: { ...d.meta, ...(p.meta || {}) },
+        clientReq: { ...d.clientReq, ...(p.clientReq || {}) },
+        entries: p.entries || {},
+        reviews: p.reviews || [],
+        reviewSources: p.reviewSources || []
+      };
+    }
   } catch {}
   return defaultState();
 }
@@ -673,29 +776,134 @@ function loadMetaToUI() {
   document.getElementById('pjLead').value = state.meta.lead || '';
 }
 
-function switchRibbon(tab, btn) {
+function switchTopMode(mode) {
+  topMode = mode;
+  selectedId = null;
+  document.getElementById('btnModeWrite').className = 'mode-btn' + (mode === 'write' ? ' active-write' : '');
+  document.getElementById('btnModeReview').className = 'mode-btn' + (mode === 'review' ? ' active-review' : '');
+  if (mode === 'write') {
+    activeRibbon = 'home';
+    currentView = 'summary';
+  } else {
+    activeRibbon = 'r_home';
+    currentView = 'review';
+  }
+  renderRibbonTabs();
+  renderRibbon();
+  updateStatsAndNav();
+  renderMain();
+  renderEditor();
+}
+
+function openClientReq() {
+  currentView = 'clientReq';
+  activeRibbon = 'req';
+  selectedId = null;
+  renderRibbonTabs();
+  renderRibbon();
+  updateStatsAndNav();
+  renderMain();
+  renderEditor();
+}
+
+function renderRibbonTabs() {
+  const tabsEl = document.getElementById('ribbonTabs');
+  const tabs = topMode === 'write'
+    ? [
+        ['home', '홈 (저장·열기·내보내기)'],
+        ['req', '발주처 요청사항'],
+        ['field', '현장조사·자료 (서두~제3장)'],
+        ['eval', '평가·보고서 (제4장~부록)'],
+        ['media', '도면·사진 관리']
+      ]
+    : [
+        ['r_home', '검토 홈 (보고서 열기·출력)'],
+        ['req', '발주처 요청사항'],
+        ['r_steps', '검토 절차 (1.1~1.6) · 계산기']
+      ];
+  tabsEl.innerHTML = tabs.map(([id, label]) =>
+    `<button class="ribbon-tab ${activeRibbon===id?'active':''}" onclick="switchRibbon('${id}')">${label}</button>`
+  ).join('');
+}
+
+function switchRibbon(tab) {
   activeRibbon = tab;
-  document.querySelectorAll('.ribbon-tab').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
+  if (tab === 'req') {
+    openClientReq();
+    return;
+  }
+  renderRibbonTabs();
   renderRibbon();
 }
 
 function renderRibbon() {
   const rb = document.getElementById('ribbonBody');
-  if (activeRibbon === 'home') {
+  if (activeRibbon === 'req') {
     rb.innerHTML = `
       <div class="ribbon-group">
         <div class="ribbon-controls">
-          <button class="r-btn primary" onclick="exportJson()"><span class="ico">💾</span>저장</button>
-          <button class="r-btn" onclick="document.getElementById('jsonLoader').click()"><span class="ico">📂</span>열기</button>
-          <button class="r-btn" onclick="resetProject()"><span class="ico">🆕</span>초기화</button>
+          <button class="r-btn primary" onclick="openClientReq()"><span class="ico">📌</span>발주처 요청사항 입력</button>
+          <button class="r-btn" onclick="document.getElementById('clientReqPicker').click()"><span class="ico">📎</span>과업지시서·양식 첨부</button>
         </div>
-        <div class="ribbon-label">프로젝트</div>
+        <div class="ribbon-label">발주처 과업지시서 · 규정</div>
+      </div>
+    `;
+  } else if (activeRibbon === 'r_home') {
+    rb.innerHTML = `
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn primary" onclick="document.getElementById('reviewFilesPicker').click()"><span class="ico">📂</span>기존 보고서 열기 (PDF·HWP·엑셀·도면)</button>
+          <button class="r-btn" onclick="document.getElementById('docLoader').click()"><span class="ico">📥</span>검토 데이터 불러오기</button>
+        </div>
+        <div class="ribbon-label">검토 대상 보고서 입력</div>
       </div>
       <div class="ribbon-group">
         <div class="ribbon-controls">
-          <button class="r-btn primary" onclick="exportCsv()"><span class="ico">📊</span>엑셀(CSV) 내보내기</button>
-          <button class="r-btn" onclick="window.print()"><span class="ico">🖨️</span>인쇄 / PDF</button>
+          <button class="r-btn primary" onclick="exportReviewPdf()"><span class="ico">📄</span>검토보고서 PDF 저장</button>
+          <button class="r-btn primary" onclick="exportReviewHwp()"><span class="ico">📝</span>검토보고서 HWP 저장</button>
+          <button class="r-btn" onclick="exportReviewCsv()"><span class="ico">📊</span>검토표 엑셀(CSV)</button>
+        </div>
+        <div class="ribbon-label">검토 결과 출력</div>
+      </div>
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn primary" onclick="addReviewItem()"><span class="ico">➕</span>검토의견 추가</button>
+          <button class="r-btn" onclick="openCalc()"><span class="ico">🧮</span>공학 계산기</button>
+        </div>
+        <div class="ribbon-label">검토 도구</div>
+      </div>
+    `;
+  } else if (activeRibbon === 'r_steps') {
+    rb.innerHTML = `
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn ${currentView==='review'?'active-btn':''}" onclick="selectView('review')"><span class="ico">📋</span>전체 검토목록</button>
+          ${REVIEW_STEPS.map(s => `<button class="r-btn ${currentView==='review_'+s.id?'active-btn':''}" onclick="selectView('review_${s.id}')"><span class="ico">✔</span>${s.id}</button>`).join('')}
+        </div>
+        <div class="ribbon-label">검토 단계별 필터 (1.1~1.6)</div>
+      </div>
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn primary" onclick="addReviewItem()"><span class="ico">➕</span>검토의견 추가</button>
+          <button class="r-btn" onclick="openCalc()"><span class="ico">🧮</span>공학 계산기</button>
+        </div>
+        <div class="ribbon-label">작성 · 검산</div>
+      </div>
+    `;
+  } else if (activeRibbon === 'home') {
+    rb.innerHTML = `
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn primary" onclick="exportPdf()"><span class="ico">📄</span>PDF 저장</button>
+          <button class="r-btn primary" onclick="exportHwp()"><span class="ico">📝</span>HWP 저장</button>
+          <button class="r-btn" onclick="document.getElementById('docLoader').click()"><span class="ico">📂</span>열기 (PDF·HWP)</button>
+          <button class="r-btn" onclick="resetProject()"><span class="ico">🆕</span>초기화</button>
+        </div>
+        <div class="ribbon-label">프로젝트 (PDF·HWP)</div>
+      </div>
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn" onclick="exportCsv()"><span class="ico">📊</span>엑셀(CSV) 내보내기</button>
         </div>
         <div class="ribbon-label">내보내기</div>
       </div>
@@ -740,6 +948,12 @@ function renderRibbon() {
         </div>
         <div class="ribbon-label">후반부 챕터 이동</div>
       </div>
+      <div class="ribbon-group">
+        <div class="ribbon-controls">
+          <button class="r-btn primary" onclick="openCalc()"><span class="ico">🧮</span>공학 계산기</button>
+        </div>
+        <div class="ribbon-label">검산 도구</div>
+      </div>
     `;
   } else {
     rb.innerHTML = `
@@ -780,7 +994,34 @@ function updateStatsAndNav() {
   document.getElementById('cntNone').textContent = '미확보 ' + none;
 
   const nav = document.getElementById('navList');
-  let html = `<li class="nav-item ${currentView==='summary'?'active':''}" onclick="selectView('summary')">
+  let html = `<li class="nav-item ${currentView==='clientReq'?'active':''}" onclick="openClientReq()" style="background:#FFFBEB;border:1px solid #FDE68A;margin-bottom:6px;">
+    <span>📌 발주처 요청사항</span><span class="nav-badge">${(state.clientReq?.files||[]).length}파일</span>
+  </li>`;
+
+  if (topMode === 'review') {
+    const revs = state.reviews || [];
+    const crit = revs.filter(r => r.severity === '중대').length;
+    const maj = revs.filter(r => r.severity === '주요').length;
+    document.getElementById('totalPct').textContent = revs.length + '건';
+    document.getElementById('totalBar').style.width = revs.length ? '100%' : '0%';
+    document.getElementById('cntDone').textContent = '중대 ' + crit;
+    document.getElementById('cntWip').textContent = '주요 ' + maj;
+    document.getElementById('cntNone').textContent = '파일 ' + (state.reviewSources||[]).length;
+
+    html += `<li class="nav-item ${currentView==='review'?'active':''}" onclick="selectView('review')">
+      <span>🔎 전체 검토의견</span><span class="nav-badge">${revs.length}건</span>
+    </li>`;
+    REVIEW_STEPS.forEach(s => {
+      const cnt = revs.filter(r => r.step === s.id).length;
+      html += `<li class="nav-item ${currentView==='review_'+s.id?'active':''}" onclick="selectView('review_${s.id}')">
+        <span style="font-size:12px;">${s.title}</span><span class="nav-badge">${cnt}</span>
+      </li>`;
+    });
+    nav.innerHTML = html;
+    return;
+  }
+
+  html += `<li class="nav-item ${currentView==='summary'?'active':''}" onclick="selectView('summary')">
     <span>📋 종합요약</span><span class="nav-badge ${pct===100?'done':''}">${pct}%</span>
   </li>`;
   CHAPTERS.forEach(ch => {
@@ -851,7 +1092,7 @@ function renderMain() {
   const sf = document.getElementById('statusFilter').value;
 
   if (currentView === 'summary') {
-    document.getElementById('viewTitle').textContent = '종합요약 (모드 B 작성 진척 현황)';
+    document.getElementById('viewTitle').textContent = '종합요약 (작성 진척 현황)';
     document.getElementById('viewSub').textContent = '챕터별 항목 수, 도면·사진 확보 현황 및 작성 절차';
     const all = getAllItems();
     const doneAll = all.filter(i => getEntry(i.id).status === '완료').length;
@@ -899,6 +1140,82 @@ function renderMain() {
         </tbody>
       </table>
     `;
+    return;
+  }
+
+  if (currentView === 'clientReq') {
+    const cr = state.clientReq || defaultState().clientReq;
+    document.getElementById('viewTitle').textContent = '📌 발주처 요청사항 · 과업지시서 관리';
+    document.getElementById('viewSub').textContent = '보고서 검토 및 작성 시 최우선으로 준수해야 할 발주처 과업지시서·목차·특수 요구사항을 등록합니다.';
+    const filesHtml = (cr.files || []).map((f, i) => `
+      <div class="attach-item">
+        <span style="cursor:${sessionUrls[f.uid]?'pointer':'default'};color:${sessionUrls[f.uid]?'#1D4ED8':'inherit'};" onclick="openGenericFile('${f.uid}','${escHtml(f.name)}','${escHtml(f.type||'')}')">
+          📎 ${escHtml(f.name)} (${Math.round((f.size||0)/1024)}KB)
+        </span>
+        <button onclick="removeClientReqFile(${i})" style="border:none;background:none;color:#B91C1C;cursor:pointer;font-weight:700;">✕</button>
+      </div>`).join('');
+    area.innerHTML = `
+      <div style="background:#fff;border:1px solid var(--border);border-radius:7px;padding:16px;max-width:860px;">
+        <div class="e-sec"><label>적용 법령 및 규정 기준</label>
+          <input class="e-input" value="${escHtml(cr.standard||'')}" oninput="updateClientReq('standard',this.value)"/>
+        </div>
+        <div class="e-sec"><label>발주처 필수 목차·서식 기준</label>
+          <input class="e-input" value="${escHtml(cr.tocRule||'')}" oninput="updateClientReq('tocRule',this.value)"/>
+        </div>
+        <div class="e-sec"><label>납품 출력 양식</label>
+          <input class="e-input" value="${escHtml(cr.outputFmt||'HWP + PDF')}" oninput="updateClientReq('outputFmt',this.value)"/>
+        </div>
+        <div class="e-sec"><label>발주처 특수 요구사항 · 과업지시서 핵심 내용</label>
+          <textarea class="e-textarea" style="min-height:130px;" placeholder="예: 한국도로공사 공중이용시설 10대 위험요소 포함, 국가철도공단 별표 6 목차 준수, 성능평가 동시 수행 등..." oninput="updateClientReq('specialNotes',this.value)">${escHtml(cr.specialNotes||'')}</textarea>
+        </div>
+        <div class="e-sec"><label>과업지시서 · 발주처 양식 파일 첨부 (PDF·HWP·엑셀)</label>
+          <button class="click-card" onclick="document.getElementById('clientReqPicker').click()">
+            <span>📄 <strong>과업지시서 / 발주처 표준양식 파일 불러오기</strong></span><span class="tag">파일 열기</span>
+          </button>
+          <div class="attach-list">${filesHtml || '<div style="font-size:12px;color:#64748B;">첨부된 과업지시서 파일이 없습니다.</div>'}</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (currentView === 'review' || currentView.startsWith('review_')) {
+    const stepFilter = currentView.startsWith('review_') ? currentView.replace('review_', '') : null;
+    const revs = state.reviews || [];
+    const stepObj = REVIEW_STEPS.find(s => s.id === stepFilter);
+    document.getElementById('viewTitle').textContent = stepObj ? stepObj.title : `기존 보고서 검토의견 목록 (총 ${revs.length}건)`;
+    document.getElementById('viewSub').textContent = stepObj ? stepObj.desc : '기존 보고서(PDF·HWP·엑셀·도면)를 불러와 검토하고 검토보고서(PDF·HWP·CSV)로 출력합니다.';
+    const srcHtml = (state.reviewSources || []).map((f, i) => `
+      <span class="pill" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #93C5FD;cursor:pointer;margin-right:6px;margin-bottom:4px;"
+            onclick="openGenericFile('${f.uid}','${escHtml(f.name)}','${escHtml(f.type||'')}')">
+        📎 ${escHtml(f.name)} <b onclick="event.stopPropagation();removeReviewSource(${i})" style="color:#B91C1C;margin-left:4px;">✕</b>
+      </span>`).join('');
+    const filtered = revs.filter(r => {
+      if (stepFilter && r.step !== stepFilter) return false;
+      if (q && !(r.chapter + r.item + r.page + r.reported + r.opinion + r.severity).toLowerCase().includes(q)) return false;
+      return true;
+    });
+    const rows = filtered.map((r, i) => `<tr class="${selectedId===r.id?'selected':''}" onclick="selectItem('${r.id}')">
+      <td style="text-align:center">${i+1}</td>
+      <td style="text-align:center">${escHtml(r.step||'1.3')}</td>
+      <td style="text-align:center">${escHtml(r.chapter)}</td>
+      <td><strong>${escHtml(r.item)}</strong></td>
+      <td style="text-align:center">${escHtml(r.page)}</td>
+      <td>${escHtml(r.reported)}</td>
+      <td>${escHtml(r.opinion)}</td>
+      <td style="text-align:center">${pillReq(r.severity==='중대'?'필수':(r.severity==='주요'?'발주처특수':'조건부')).replace(/필수|발주처|조건부/, escHtml(r.severity))}</td>
+    </tr>`).join('');
+    area.innerHTML = `
+      <div style="background:#fff;border:1px solid #93C5FD;border-radius:6px;padding:10px 12px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:12.5px;color:var(--navy);">📂 검토 대상 기존 보고서·엑셀·도면 파일 (${(state.reviewSources||[]).length}건)</strong>
+          <button class="r-btn primary" style="flex-direction:row;padding:4px 10px;" onclick="document.getElementById('reviewFilesPicker').click()">➕ 보고서·도면·엑셀 파일 추가</button>
+        </div>
+        <div>${srcHtml || '<span style="font-size:12px;color:#64748B;">검토할 기존 보고서(PDF·HWP·엑셀·도면/이미지)를 추가하면 클릭하여 바로 열람하면서 검토의견을 기록할 수 있습니다.</span>'}</div>
+      </div>
+      <table class="grid">
+      <thead><tr><th style="width:38px">No</th><th style="width:48px">단계</th><th style="width:76px">장</th><th style="width:15%">항목</th><th style="width:65px">쪽수</th><th style="width:23%">보고서 기재 내용</th><th style="width:29%">검토의견</th><th style="width:62px">구분</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="8" style="text-align:center;padding:28px;color:#64748B">등록된 검토의견이 없습니다. 상단 [검토의견 추가]를 누르거나 [검토 데이터 불러오기]로 기존 검토 JSON을 불러오세요.</td></tr>'}</tbody>
+    </table>`;
     return;
   }
 
@@ -986,6 +1303,36 @@ function findItem(id) {
 function renderEditor() {
   const ed = document.getElementById('editorPanel');
   if (!selectedId) return;
+  if (currentView === 'review' || currentView.startsWith('review_')) {
+    const r = (state.reviews || []).find(x => x.id === selectedId);
+    if (!r) return;
+    ed.innerHTML = `
+      <h3>검토의견 편집</h3>
+      <div class="editor-meta">검토 단계 · 항목 · 쪽수 · 기재내용 · 검토의견</div>
+      <div class="e-sec"><label>검토 단계 / 구분</label>
+        <div style="display:flex;gap:6px;">
+          <select class="e-input" onchange="updateReview('${r.id}','step',this.value)">
+            ${REVIEW_STEPS.map(s=>`<option value="${s.id}" ${(r.step||'1.3')===s.id?'selected':''}>${s.title}</option>`).join('')}
+          </select>
+          <select class="e-input" style="width:110px;" onchange="updateReview('${r.id}','severity',this.value)">
+            ${['중대','주요','경미','제언','확인필요'].map(v=>`<option ${r.severity===v?'selected':''}>${v}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="e-sec"><label>장 / 쪽수</label>
+        <div style="display:flex;gap:6px;">
+          <input class="e-input" value="${escHtml(r.chapter)}" placeholder="예: 제4장" oninput="updateReview('${r.id}','chapter',this.value)"/>
+          <input class="e-input" value="${escHtml(r.page)}" placeholder="예: p.251" oninput="updateReview('${r.id}','page',this.value)"/>
+        </div>
+      </div>
+      <div class="e-sec"><label>항목(절/표)</label><input class="e-input" value="${escHtml(r.item)}" oninput="updateReview('${r.id}','item',this.value)"/></div>
+      <div class="e-sec"><label>보고서 기재 내용</label><textarea class="e-textarea" oninput="updateReview('${r.id}','reported',this.value)">${escHtml(r.reported)}</textarea></div>
+      <div class="e-sec"><label>검토의견 (문제점·재계산·조치요구)</label><textarea class="e-textarea" oninput="updateReview('${r.id}','opinion',this.value)">${escHtml(r.opinion)}</textarea></div>
+      <div class="e-sec"><label>근거 규정/대조</label><input class="e-input" value="${escHtml(r.basis||'')}" oninput="updateReview('${r.id}','basis',this.value)"/></div>
+      <button class="lightbox-close" style="width:100%;" onclick="deleteReview('${r.id}')">이 검토의견 삭제</button>
+    `;
+    return;
+  }
   const it = findItem(selectedId);
   if (!it) return;
   const e = getEntry(it.id);
@@ -1132,6 +1479,130 @@ function openAttachment(id, idx) {
     window.open(src, '_blank');
   }
 }
+function openCalc() { document.getElementById('calcModal').classList.add('open'); runCalc(); }
+function closeCalc() { document.getElementById('calcModal').classList.remove('open'); }
+function runCalc() {
+  const L = parseFloat(document.getElementById('calcL').value) || 0;
+  const dT = parseFloat(document.getElementById('calcDT').value) || 0;
+  const a = parseFloat(document.getElementById('calcAlpha').value) || 1.0;
+  const dL = L * 1000 * (a * 1e-5) * dT;
+  const perC = L * 1000 * (a * 1e-5);
+  document.getElementById('calcBearingRes').textContent = `이론이동량: ${dL.toFixed(2)} mm (단위온도당 ${perC.toFixed(2)} mm/℃)`;
+  const sc = parseFloat(document.getElementById('calcScore').value) || 0;
+  let g = 'E등급 (불량) — 0.79 이상';
+  if (sc < 0.13) g = 'A등급 (우수) — 0.13 미만';
+  else if (sc < 0.26) g = 'B등급 (양호) — 0.13 이상 ~ 0.26 미만';
+  else if (sc < 0.49) g = 'C등급 (보통) — 0.26 이상 ~ 0.49 미만';
+  else if (sc < 0.79) g = 'D등급 (미흡) — 0.49 이상 ~ 0.79 미만';
+  document.getElementById('calcGradeRes').textContent = `판정 등급: ${g}`;
+}
+function updateClientReq(k, v) {
+  if (!state.clientReq) state.clientReq = defaultState().clientReq;
+  state.clientReq[k] = v;
+  persist();
+}
+function handleClientReqFiles(ev) {
+  if (!state.clientReq) state.clientReq = defaultState().clientReq;
+  Array.from(ev.target.files || []).forEach(f => {
+    const uid = 'cr_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+    sessionUrls[uid] = URL.createObjectURL(f);
+    state.clientReq.files.push({ uid, name: f.name, size: f.size, type: f.type || '' });
+  });
+  ev.target.value = '';
+  persist(); updateStatsAndNav(); renderMain();
+}
+function removeClientReqFile(idx) {
+  state.clientReq.files.splice(idx, 1);
+  persist(); updateStatsAndNav(); renderMain();
+}
+function handleReviewSourceFiles(ev) {
+  if (!state.reviewSources) state.reviewSources = [];
+  Array.from(ev.target.files || []).forEach(f => {
+    const uid = 'rs_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+    sessionUrls[uid] = URL.createObjectURL(f);
+    state.reviewSources.push({ uid, name: f.name, size: f.size, type: f.type || '' });
+  });
+  ev.target.value = '';
+  persist(); updateStatsAndNav(); renderMain();
+}
+function removeReviewSource(idx) {
+  state.reviewSources.splice(idx, 1);
+  persist(); updateStatsAndNav(); renderMain();
+}
+function openGenericFile(uid, name, type) {
+  const src = sessionUrls[uid];
+  if (!src) { alert(`'${name}' 파일은 이전 세션에 등록되었습니다. 열람하려면 다시 첨부해 주세요.`); return; }
+  if (type && type.startsWith('image/')) {
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('lightboxCaption').textContent = name;
+    document.getElementById('lightbox').classList.add('open');
+  } else {
+    window.open(src, '_blank');
+  }
+}
+function buildReviewReportHtml() {
+  const m = state.meta || {};
+  const cr = state.clientReq || {};
+  const revs = state.reviews || [];
+  let html = `<h1>${escHtml((m.name||'교량') + ' 정밀안전진단 보고서 검토보고서')}</h1>
+    <table>
+      <tr><th>대상 교량</th><td>${escHtml(m.name||'-')}</td><th>발주처</th><td>${escHtml(m.client||'-')}</td><th>적용 규정</th><td>${escHtml(cr.standard||'-')}</td></tr>
+      <tr><th>발주처 요구사항</th><td colspan="5">${escHtml(cr.specialNotes||cr.tocRule||'-').replace(/\n/g,'<br/>')}</td></tr>
+    </table>
+    <h2>검토의견 목록 (총 ${revs.length}건)</h2>
+    <table><thead><tr><th style="width:5%">번호</th><th style="width:10%">장</th><th style="width:15%">항목</th><th style="width:8%">쪽수</th><th style="width:22%">보고서 기재 내용</th><th style="width:30%">검토의견</th><th style="width:10%">구분</th></tr></thead><tbody>`;
+  revs.forEach((r, i) => {
+    html += `<tr><td style="text-align:center">${i+1}</td><td style="text-align:center">${escHtml(r.chapter)}</td><td>${escHtml(r.item)}</td><td style="text-align:center">${escHtml(r.page)}</td><td>${escHtml(r.reported)}</td><td>${escHtml(r.opinion)}</td><td style="text-align:center"><strong>${escHtml(r.severity)}</strong></td></tr>`;
+  });
+  html += `</tbody></table>`;
+  return html;
+}
+function exportReviewPdf() {
+  document.getElementById('printReport').innerHTML = buildReviewReportHtml();
+  window.print();
+}
+function exportReviewHwp() {
+  const name = (state.meta.name || '교량_정밀안전진단').replace(/[\\/:*?"<>|]/g, '_');
+  const safeState = JSON.stringify(state).replace(/<\/script>/gi, '<\\/script>');
+  const doc = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"/><title>${escHtml(name)} 검토보고서</title>
+<style>body{font-family:"맑은 고딕",sans-serif;font-size:10pt;line-height:1.5;}h1{color:#1B365D;border-bottom:2px solid #1B365D;}h2{color:#1B365D;margin-top:16px;}table{width:100%;border-collapse:collapse;margin:8px 0;font-size:9pt;}th{background:#1B365D;color:#fff;padding:5px;border:1px solid #999;}td{padding:5px;border:1px solid #bbb;vertical-align:top;}</style>
+</head><body>${buildReviewReportHtml()}
+<script id="bridge-state-data" type="application/json">${safeState}<` + `/script></body></html>`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\uFEFF' + doc], { type: 'application/x-hwp;charset=utf-8' }));
+  a.download = `${name}_검토보고서.hwp`;
+  a.click();
+}
+function addReviewItem() {
+  if (!state.reviews) state.reviews = [];
+  const id = 'R_' + Date.now();
+  const step = currentView.startsWith('review_') ? currentView.replace('review_', '') : '1.3';
+  state.reviews.unshift({ id, step, chapter: '제4장', item: '새 검토 항목', page: '', reported: '', opinion: '', severity: '주요', basis: '실시지침' });
+  if (topMode !== 'review') { topMode = 'review'; activeRibbon = 'r_home'; renderRibbonTabs(); renderRibbon(); }
+  if (!currentView.startsWith('review')) currentView = 'review';
+  selectedId = id;
+  persist(); updateStatsAndNav(); renderMain(); renderEditor();
+}
+function updateReview(id, k, v) {
+  const r = (state.reviews || []).find(x => x.id === id);
+  if (!r) return;
+  r[k] = v; persist(); renderMain();
+}
+function deleteReview(id) {
+  state.reviews = (state.reviews || []).filter(x => x.id !== id);
+  selectedId = null;
+  persist(); updateStatsAndNav(); renderMain();
+  document.getElementById('editorPanel').innerHTML = '<h3>삭제되었습니다</h3><div class="editor-meta">다른 항목을 선택하세요.</div>';
+}
+function exportReviewCsv() {
+  const rows = [['번호','장','항목','쪽수','보고서 기재 내용','검토의견','구분','근거']];
+  (state.reviews || []).forEach((r, i) => rows.push([i+1, r.chapter, r.item, r.page, r.reported, r.opinion, r.severity, r.basis||'']));
+  const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v??'').replace(/"/g,'""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `${(state.meta.name||'교량')}_검토의견목록.csv`;
+  a.click();
+}
 function closeLightbox(ev) {
   if (ev && ev.target && ev.target.id !== 'lightbox') return;
   document.getElementById('lightbox').classList.remove('open');
@@ -1152,30 +1623,102 @@ function bulkStatus(st) {
   renderMain();
   renderEditor();
 }
-function exportJson() {
+function buildReportHtmlFragment() {
+  const m = state.meta || {};
+  const title = (m.name || '교량') + ' 정밀안전진단 보고서 입력 내역';
+  let html = `<h1>${escHtml(title)}</h1>
+    <table>
+      <tr><th>교량명</th><td>${escHtml(m.name||'-')}</td><th>발주처</th><td>${escHtml(m.client||'-')}</td><th>형식</th><td>${escHtml(m.type||'-')}</td></tr>
+      <tr><th>연장 / 폭원</th><td>${escHtml(m.len||'-')}m / ${escHtml(m.width||'-')}m</td><th>종별</th><td>${escHtml(m.cls||'-')}</td><th>책임기술자</th><td>${escHtml(m.lead||'-')}</td></tr>
+    </table>`;
+  CHAPTERS.forEach(ch => {
+    html += `<h2>${escHtml(ch.name)}</h2><table><thead><tr><th style="width:22%">항목</th><th style="width:9%">상태</th><th style="width:12%">담당</th><th style="width:39%">입력값 / 조사 내용</th><th style="width:18%">첨부파일</th></tr></thead><tbody>`;
+    ch.items.forEach(it => {
+      const e = getEntry(it.id);
+      const files = (e.files||[]).map(f=>f.name).join(', ') || '-';
+      html += `<tr><td><strong>${escHtml(it.title)}</strong></td><td style="text-align:center">${escHtml(e.status)}</td><td style="text-align:center">${escHtml(e.owner||'-')}</td><td>${escHtml(e.value||'-').replace(/\n/g,'<br/>')}</td><td>${escHtml(files)}</td></tr>`;
+    });
+    html += `</tbody></table>`;
+  });
+  html += `<h2>도면·사진 수집 현황</h2><table><thead><tr><th style="width:16%">분류</th><th style="width:34%">항목명</th><th style="width:10%">상태</th><th style="width:40%">첨부파일 / 메모</th></tr></thead><tbody>`;
+  MEDIA_ITEMS.forEach(it => {
+    const e = getEntry(it.id);
+    const info = [e.value, (e.files||[]).map(f=>f.name).join(', ')].filter(Boolean).join(' / ') || '-';
+    html += `<tr><td>${escHtml(it.kind)}</td><td>${escHtml(it.title)}</td><td style="text-align:center">${escHtml(e.status)}</td><td>${escHtml(info)}</td></tr>`;
+  });
+  html += `</tbody></table>`;
+  return html;
+}
+function exportPdf() {
+  document.getElementById('printReport').innerHTML = buildReportHtmlFragment();
+  window.print();
+}
+function exportHwp() {
   const name = (state.meta.name || '교량_정밀안전진단').replace(/[\\/:*?"<>|]/g, '_');
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+  const safeState = JSON.stringify(state).replace(/<\/script>/gi, '<\\/script>');
+  const doc = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"/><title>${escHtml(name)}</title>
+<style>body{font-family:"맑은 고딕",sans-serif;font-size:10pt;line-height:1.5;}h1{color:#1B365D;border-bottom:2px solid #1B365D;}h2{color:#1B365D;margin-top:16px;}table{width:100%;border-collapse:collapse;margin:8px 0;font-size:9pt;}th{background:#1B365D;color:#fff;padding:5px;border:1px solid #999;}td{padding:5px;border:1px solid #bbb;vertical-align:top;}</style>
+</head><body>${buildReportHtmlFragment()}
+<script id="bridge-state-data" type="application/json">${safeState}<` + `/script></body></html>`;
+  const blob = new Blob(['\uFEFF' + doc], { type: 'application/x-hwp;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${name}_입력데이터.json`;
+  a.download = `${name}_보고서입력.hwp`;
   a.click();
 }
-function handleLoadJson(ev) {
+function handleOpenDoc(ev) {
   const f = ev.target.files?.[0];
   if (!f) return;
-  const r = new FileReader();
-  r.onload = () => {
-    try {
-      state = Object.assign(defaultState(), JSON.parse(r.result));
-      persist();
-      loadMetaToUI();
-      updateStatsAndNav();
-      renderMain();
-      renderEditor();
-      alert('프로젝트 데이터를 불러왔습니다.');
-    } catch { alert('올바른 JSON 파일이 아닙니다.'); }
-  };
-  r.readAsText(f, 'utf-8');
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (ext === 'pdf') {
+    const url = URL.createObjectURL(f);
+    window.open(url, '_blank');
+    document.getElementById('lastSavedLabel').textContent = `PDF 열람: ${f.name}`;
+    alert(`PDF 파일('${f.name}')을 새 탭에서 열었습니다.\n우측 항목의 [파일 열기] 버튼으로 특정 절에 첨부할 수도 있습니다.`);
+  } else if (ext === 'json') {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        if (Array.isArray(parsed)) {
+          state.reviews = parsed.map((x, i) => ({
+            id: 'R_' + i + '_' + Date.now(),
+            chapter: x.chapter || '', item: x.item || '', page: x.page || '',
+            reported: x.reported || '', opinion: x.opinion || '',
+            severity: x.severity || '주요', basis: x.basis || ''
+          }));
+          currentView = 'review';
+          persist(); updateStatsAndNav(); renderMain(); renderEditor();
+          alert(`검토의견 ${state.reviews.length}건을 불러왔습니다.`);
+        } else {
+          state = Object.assign(defaultState(), parsed);
+          persist(); loadMetaToUI(); updateStatsAndNav(); renderMain(); renderEditor();
+          alert('저장된 프로젝트 데이터를 불러왔습니다.');
+        }
+      } catch { alert('데이터 형식을 읽을 수 없습니다.'); }
+    };
+    r.readAsText(f, 'utf-8');
+  } else if (ext === 'hwp' || ext === 'html' || ext === 'hwpx') {
+    const r = new FileReader();
+    r.onload = () => {
+      const txt = String(r.result || '');
+      const re = new RegExp('<script[^>]*id="bridge-state-data"[^>]*>([\\s\\S]*?)<' + '/script>', 'i');
+      const m = txt.match(re);
+      if (m) {
+        try {
+          state = Object.assign(defaultState(), JSON.parse(m[1]));
+          persist(); loadMetaToUI(); updateStatsAndNav(); renderMain(); renderEditor();
+          alert(`HWP 파일('${f.name}')에서 입력 데이터를 복원했습니다.`);
+          return;
+        } catch {}
+      }
+      document.getElementById('lastSavedLabel').textContent = `HWP 로드: ${f.name}`;
+      alert(`외부 한글 파일('${f.name}')을 확인했습니다.\n(이 웹앱에서 [HWP 저장]으로 만든 파일은 입력 내역이 자동 복원되며, 외부 HWP 보고서 본문 분석은 AI 채팅에 전달해 진행하세요.)`);
+    };
+    r.readAsText(f, 'utf-8');
+  } else {
+    alert('지원 형식: PDF, HWP, HWPX (또는 기존 JSON)');
+  }
   ev.target.value = '';
 }
 function exportCsv() {
@@ -1207,6 +1750,7 @@ function resetProject() {
 
 // 초기 실행
 loadMetaToUI();
+renderRibbonTabs();
 renderRibbon();
 updateStatsAndNav();
 renderMain();
