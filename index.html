@@ -420,7 +420,68 @@
   .thumb-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .thumb { width: 74px; height: 56px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); }
 
-  /* Dashboard Cards */
+  /* Intro Splash Screen */
+  .intro-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: radial-gradient(circle at center, #1B365D 0%, #0B1324 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    transition: opacity 0.45s ease;
+  }
+  .intro-splash.hidden { display: none; }
+  .intro-splash.fade-out { opacity: 0; pointer-events: none; }
+  .intro-wrap {
+    width: min(960px, 94vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .intro-title {
+    color: #fff;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-align: center;
+  }
+  .intro-video {
+    width: 100%;
+    max-height: 70vh;
+    border-radius: 10px;
+    background: #000;
+    border: 2px solid rgba(255,255,255,0.2);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+  }
+  .intro-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .intro-btn {
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    padding: 9px 18px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .intro-btn:hover { background: rgba(255,255,255,0.26); }
+  .intro-btn.primary { background: #2563EB; border-color: #60A5FA; }
+  .intro-btn.primary:hover { background: #1D4ED8; }
+  .intro-btn.sound-on { background: #0D9488; border-color: #5EEAD4; }
+  .intro-hint { color: #CBD5E1; font-size: 12px; text-align: center; }
+
   .dash-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
   .dash-card {
     background: #fff;
@@ -445,6 +506,19 @@
 </style>
 </head>
 <body>
+
+<!-- 인트로 영상 전체화면 (종료 시 자동으로 메인 프로그램 진입) -->
+<div class="intro-splash" id="introSplash">
+  <div class="intro-wrap">
+    <div class="intro-title">STRUAXLab 교량 정밀안전진단 보고서 검토·작성 시스템</div>
+    <video id="introVideo" class="intro-video" src="./STRUAXLab_Diagnostic_Report_Audit_30s.mp4" controls playsinline onended="enterMainApp()"></video>
+    <div class="intro-controls">
+      <button id="btnSoundToggle" class="intro-btn sound-on" onclick="toggleIntroSound()">🔊 소리 끄기</button>
+      <button class="intro-btn primary" onclick="enterMainApp()">메인 프로그램 바로 시작 →</button>
+    </div>
+    <div id="introHint" class="intro-hint">영상이 끝나면 자동으로 메인 프로그램으로 이동합니다.</div>
+  </div>
+</div>
 
 <!-- 상단 타이틀바 (최상위 대등 모드: 검토 / 작성 + 발주처 요청사항) -->
 <div class="titlebar">
@@ -701,6 +775,7 @@ let topMode = 'write'; // 'write' | 'review'
 let currentView = 'summary'; // write: 'summary'|ch.id|'media'|'clientReq', review: 'review'|'review_1.1'..'review_1.6'|'clientReq'
 let selectedId = null;
 let showCautions = true;
+let showIntroVideo = true;
 let activeRibbon = 'home';
 let expandedFolders = { ch3: true };
 let pendingAttachRole = '일반';
@@ -1118,7 +1193,10 @@ function renderMain() {
       </tr>`;
     }).join('');
 
+    const heroHtml = `<div style="margin-bottom:10px;text-align:right;"><button class="r-btn" style="display:inline-flex;flex-direction:row;background:#fff;border:1px solid var(--border);padding:5px 12px;" onclick="replayIntro()">🎬 소개 영상 다시 보기</button></div>`;
+
     area.innerHTML = `
+      ${heroHtml}
       <div class="dash-grid">
         <div class="dash-card"><div class="k">전체 진척률</div><div class="v">${Math.round(doneAll/all.length*100)}%</div></div>
         <div class="dash-card"><div class="k">본문·부록 항목</div><div class="v">${chDone} / ${chItems.length}</div></div>
@@ -1748,12 +1826,73 @@ function resetProject() {
   selectView('summary');
 }
 
+function updateSoundBtn() {
+  const v = document.getElementById('introVideo');
+  const b = document.getElementById('btnSoundToggle');
+  if (!v || !b) return;
+  if (v.muted) {
+    b.textContent = '🔇 소리 켜기';
+    b.classList.remove('sound-on');
+  } else {
+    b.textContent = '🔊 소리 끄기';
+    b.classList.add('sound-on');
+  }
+}
+function toggleIntroSound() {
+  const v = document.getElementById('introVideo');
+  if (!v) return;
+  v.muted = !v.muted;
+  if (v.paused) v.play().catch(()=>{});
+  updateSoundBtn();
+}
+function enterMainApp() {
+  const sp = document.getElementById('introSplash');
+  const v = document.getElementById('introVideo');
+  if (v) { v.pause(); }
+  if (sp) {
+    sp.classList.add('fade-out');
+    setTimeout(() => sp.classList.add('hidden'), 450);
+  }
+}
+function replayIntro() {
+  const sp = document.getElementById('introSplash');
+  const v = document.getElementById('introVideo');
+  if (!sp || !v) return;
+  sp.classList.remove('hidden', 'fade-out');
+  v.currentTime = 0;
+  v.muted = false;
+  updateSoundBtn();
+  v.play().catch(() => {
+    v.muted = true;
+    updateSoundBtn();
+    v.play().catch(()=>{});
+  });
+}
+function startIntroVideo() {
+  const v = document.getElementById('introVideo');
+  const hint = document.getElementById('introHint');
+  if (!v) return;
+  v.muted = false;
+  updateSoundBtn();
+  const p = v.play();
+  if (p && typeof p.catch === 'function') {
+    p.catch(() => {
+      // 브라우저 정책으로 최초 유음 자동재생이 차단된 경우 무음 자동재생 후 1클릭 소리켜기 안내
+      v.muted = true;
+      updateSoundBtn();
+      v.play().catch(()=>{});
+      if (hint) hint.textContent = '브라우저 정책으로 음소거 시작됨 — 위 [🔇 소리 켜기] 버튼을 누르면 소리가 켜집니다. 영상 종료 시 메인 프로그램으로 자동 이동합니다.';
+    });
+  }
+}
+
 // 초기 실행
 loadMetaToUI();
 renderRibbonTabs();
 renderRibbon();
 updateStatsAndNav();
 renderMain();
+startIntroVideo();
 </script>
 </body>
 </html>
